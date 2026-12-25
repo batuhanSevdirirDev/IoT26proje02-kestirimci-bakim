@@ -1,0 +1,7 @@
+# Satır sonları: betikler çalışacakları sisteme göre sabittir, diğer metin dosyalarını git düzenler.
+* text=auto
+*.sh text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+# Chart.js npm paketindeki dosyanın değiştirilmemiş kopyasıdır.
+src/Iot26.Server/wwwroot/lib/** -text

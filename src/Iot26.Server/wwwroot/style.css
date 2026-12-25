@@ -1,0 +1,304 @@
+/* Renkler tek yerde tanımlı. Koyu tema işletim sisteminin ayarına göre otomatik seçilir. */
+:root {
+  color-scheme: light dark; /* tarih kutusu gibi tarayıcının çizdiği öğeler de temaya uyar */
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --border: #dde2ea;
+  --text: #1c2430;
+  --text-muted: #5f6b7a;
+  --accent: #2563eb;
+  --accent-text: #ffffff;
+
+  --normal: #15803d;
+  --warning: #d97706;
+  --alarm: #dc2626;
+  --offline: #6b7280;
+  --calibrating: #2563eb;
+
+  --series-vib: #7c3aed;
+  --series-current: #0891b2;
+  --series-temp: #ea580c;
+  --threshold: #dc2626;
+  --grid: rgba(0, 0, 0, 0.07);
+
+  --radius: 10px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f141b;
+    --surface: #171e27;
+    --border: #2a3441;
+    --text: #e6ebf1;
+    --text-muted: #94a1b2;
+    --accent: #3b82f6;
+    --grid: rgba(255, 255, 255, 0.08);
+    --shadow: none;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+h1, h2 { margin: 0; }
+h1 { font-size: 1.2rem; }
+h2 { font-size: 1rem; }
+
+/* ---------- üst bar ---------- */
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.project-link { color: inherit; text-decoration: none; }
+.project-link:hover, .project-link:focus-visible { color: var(--accent); text-decoration: underline; }
+.project-team { margin: 2px 0 0; color: var(--text-muted); font-size: 0.8rem; }
+
+.topbar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: center;
+}
+
+.device-picker { display: flex; gap: 8px; align-items: center; color: var(--text-muted); }
+
+select, input[type="number"], input[type="datetime-local"] {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
+.badge {
+  min-width: 128px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-align: center;
+}
+
+.badge-normal { background: var(--normal); }
+.badge-warning { background: var(--warning); }
+.badge-alarm { background: var(--alarm); }
+.badge-offline { background: var(--offline); }
+.badge-calibrating { background: var(--calibrating); }
+.badge-unknown { background: var(--offline); opacity: 0.7; }
+
+.connection-indicators { display: flex; gap: 14px; }
+
+.indicator { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 0.9rem; }
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--offline);
+}
+
+.indicator.ok .dot { background: var(--normal); }
+.indicator.bad .dot { background: var(--alarm); }
+
+/* ---------- sensör arızası ve çevrimdışı bildirimi ---------- */
+
+/* Genişlik, alttaki kartlarla aynı hizada durması için .layout ile aynı ölçülerden hesaplanır. */
+.notice {
+  width: min(100% - 40px, 1460px);
+  margin: 16px auto 0;
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  color: #fff;
+}
+
+.notice strong { display: block; font-size: 1.05rem; }
+
+.sensor-fault-notice { background: var(--alarm); }
+.offline-notice { background: var(--offline); }
+
+.chart-card.sensor-fault { border-color: var(--alarm); }
+.chart-card.sensor-fault .reading { color: var(--alarm); }
+
+/* ---------- yerleşim ---------- */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-areas:
+    "charts side"
+    "history history";
+  gap: 16px;
+  padding: 16px 20px 32px;
+  max-width: 1500px;
+  margin: 0 auto;
+}
+
+/* minmax(0, 1fr): sütun daraldığında (kaydırma çubuğu çıkınca, pencere küçülünce) grafikler de daralır.
+   Yazılmazsa sütun, içindeki grafiğin eski genişliğinden küçük olamaz ve sağ sütunun üstüne taşar. */
+.charts { grid-area: charts; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.side { grid-area: side; display: grid; gap: 16px; align-content: start; }
+.alarm-history { grid-area: history; }
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "side" "charts" "history";
+    padding: 12px 16px 24px;
+  }
+
+  .notice { width: calc(100% - 32px); margin-top: 12px; }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px 16px;
+}
+
+.card > h2 { margin-bottom: 10px; }
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+
+.reading { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 1.05rem; }
+
+.chart-box { position: relative; height: 190px; }
+
+/* ---------- kontroller ---------- */
+
+.control { padding: 10px 0; border-top: 1px solid var(--border); }
+.control:first-of-type { border-top: none; padding-top: 0; }
+
+.control-label { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 6px; }
+
+.hint { margin: 6px 0 0; color: var(--text-muted); font-size: 0.82rem; }
+
+.inline { display: flex; gap: 8px; }
+.inline input { flex: 1; min-width: 0; }
+
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+.button {
+  font: inherit;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.button:hover { border-color: var(--accent); }
+.button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+
+.button-primary { width: 100%; background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+
+/* ---------- zaman aralığı ---------- */
+
+.range-bar { display: grid; gap: 10px; }
+.range-buttons, .range-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.range-form label { display: grid; gap: 4px; color: var(--text-muted); font-size: 0.85rem; }
+.range-bar .hint { margin: 0; }
+
+/* Geçmiş görünümünde grafiğe tıklanınca o ana yakınlaşılır. */
+.charts.history canvas { cursor: zoom-in; }
+
+/* ---------- alarmlar ---------- */
+
+.active-alarms { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+
+.active-alarms li {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border-left: 4px solid var(--alarm);
+  background: color-mix(in srgb, var(--alarm) 10%, transparent);
+}
+
+.active-alarms li.end-unknown {
+  border-left-color: var(--offline);
+  background: color-mix(in srgb, var(--offline) 12%, transparent);
+}
+
+.active-alarms .alarm-title { font-weight: 700; }
+.active-alarms .alarm-detail { color: var(--text-muted); font-size: 0.85rem; }
+
+.active-alarms li.empty, td.empty {
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  padding: 4px 0;
+}
+
+.table-scroll { overflow-x: auto; }
+
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+
+th { color: var(--text-muted); font-weight: 600; font-size: 0.85rem; }
+
+/* Alarmın başlangıç saati; tıklanınca o anın grafiği açılır. */
+.link-button {
+  font: inherit;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; color: #fff; }
+.tag-active { background: var(--alarm); }
+.tag-unknown { background: var(--offline); }
+
+/* ---------- bildirimler ---------- */
+
+.toast-area {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  display: grid;
+  gap: 8px;
+  z-index: 10;
+  max-width: calc(100vw - 32px);
+}
+
+.toast {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  font-size: 0.9rem;
+}
+
+.toast.error { background: var(--alarm); color: #fff; }

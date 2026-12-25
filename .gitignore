@@ -1,0 +1,21 @@
+# .NET derleme çıktıları
+bin/
+obj/
+TestResults/
+*.user
+.vs/
+.idea/
+
+# Gizli bilgiler: şifreler yalnızca yerelde durur
+.env
+mosquitto/config/passwd
+
+# Çalışma sırasında oluşan veriler
+mosquitto/data/
+mosquitto/log/
+# Baştaki / işareti yalnızca en üstteki data klasörünü seçer. İşaret olmasaydı git, büyük-küçük harf ayırmayan Windows'ta
+# src/Iot26.Server/Data kaynak klasörünü de yok sayardı.
+/data/
+*.db
+*.db-wal
+*.db-shm

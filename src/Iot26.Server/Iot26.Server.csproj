@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- Geliştirme ortamında MQTT şifresi "dotnet user-secrets" ile kullanıcı klasöründe tutulur, depoya girmez. -->
+    <UserSecretsId>iot26-proje02-server</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MQTTnet" Version="5.2.0.1603" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+    <!-- Yalnızca geliştirme sırasında "dotnet ef migrations add" komutu için gerekir; yayınlanan programa girmez. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Iot26.Contracts\Iot26.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Testler, Program sınıfına WebApplicationFactory üzerinden erişebilsin diye. -->
+    <InternalsVisibleTo Include="Iot26.Server.Tests" />
+  </ItemGroup>
+
+</Project>

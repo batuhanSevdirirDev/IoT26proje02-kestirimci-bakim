@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IoT26proje02: Kestirimci Bakım Sistemi</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Chart.js 4.4.1 sunucunun kendi dosyalarından yüklenir; panel internet olmadan da çalışır.
+       Dosya npm paketindeki dist/chart.umd.js dosyasının değiştirilmemiş kopyasıdır. Lisansı aynı klasörde. -->
+  <script src="lib/chart.js/chart.umd.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-title">
+      <!-- Bağlantı, eMuderris sitesindeki projeler sayfasında bu projenin başlığını açar. Panel açık kalsın
+           diye yeni sekme kullanılır. -->
+      <h1><a class="project-link" href="https://sites.google.com/view/emuderris/projelerimiz#h.3lawqysawbbi"
+             target="_blank" rel="noopener" title="Projenin Sayfasını Aç">IoT26proje02: Kestirimci Bakım Sistemi</a></h1>
+      <p class="project-team">eMuderris ve Talebeleri: Muhammed Mustafa Kaya, Batuhan Sevdirir, Esmer Ediş,
+        İsmail Eren Demir, Muhammed Emin Gerçekçioğlu, Zeynep Gökbulut</p>
+    </div>
+
+    <div class="topbar-controls">
+      <label class="device-picker">
+        <span>Cihaz</span>
+        <select id="device-select" disabled>
+          <option>Cihaz bekleniyor…</option>
+        </select>
+      </label>
+
+      <div id="status-badge" class="badge badge-unknown">Veri Yok</div>
+
+      <div class="connection-indicators">
+        <span class="indicator" id="mqtt-indicator" title="Sunucunun Mosquitto bağlantısı">
+          <span class="dot"></span>MQTT
+        </span>
+        <span class="indicator" id="live-indicator" title="Tarayıcının canlı veri bağlantısı">
+          <span class="dot"></span>Canlı
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Yalnızca bir sensör ölçüm vermediğinde görünür. Başlığı app.js içindeki updateStatusDisplay yazar. -->
+  <div id="sensor-fault-notice" class="notice sensor-fault-notice" role="alert" hidden>
+    <strong id="sensor-fault-title"></strong>
+    Ölçüm gelmiyor ve alarm denetimi yapılamıyor. Sensörün bağlantısını denetleyin.
+  </div>
+
+  <!-- Yalnızca cihaz çevrimdışıyken görünür. Metni app.js içindeki updateOfflineNotice yazar. -->
+  <div id="offline-notice" class="notice offline-notice" hidden>
+    <strong>Cihaz Çevrimdışı</strong>
+    <span id="offline-notice-text"></span>
+  </div>
+
+  <main class="layout">
+    <section class="charts" aria-label="Ölçümler">
+      <div class="card range-bar">
+        <div class="range-buttons" role="group" aria-label="Grafiğin Zaman Aralığı">
+          <button id="live-button" class="button" type="button" aria-pressed="true">Canlı</button>
+          <button class="button" type="button" data-hours="1" aria-pressed="false">1 Saat</button>
+          <button class="button" type="button" data-hours="6" aria-pressed="false">6 Saat</button>
+          <button class="button" type="button" data-hours="24" aria-pressed="false">24 Saat</button>
+          <button class="button" type="button" data-hours="168" aria-pressed="false">7 Gün</button>
+        </div>
+        <form id="range-form" class="range-form">
+          <label>Başlangıç <input id="range-from" type="datetime-local" step="1" required></label>
+          <label>Bitiş <input id="range-to" type="datetime-local" step="1" required></label>
+          <button class="button" type="submit">Göster</button>
+          <button id="previous-button" class="button" type="button">Önceki</button>
+          <button id="next-button" class="button" type="button">Sonraki</button>
+          <button id="zoom-out-button" class="button" type="button">Uzaklaş</button>
+        </form>
+        <p id="range-note" class="hint"></p>
+      </div>
+
+      <article class="card chart-card">
+        <header class="card-header">
+          <h2>Titreşim</h2>
+          <span class="reading" id="reading-vib">–</span>
+        </header>
+        <div class="chart-box"><canvas id="chart-vib"></canvas></div>
+      </article>
+
+      <article class="card chart-card">
+        <header class="card-header">
+          <h2>Akım</h2>
+          <span class="reading" id="reading-current">–</span>
+        </header>
+        <div class="chart-box"><canvas id="chart-current"></canvas></div>
+      </article>
+
+      <article class="card chart-card">
+        <header class="card-header">
+          <h2>Sıcaklık</h2>
+          <span class="reading" id="reading-temp">–</span>
+        </header>
+        <div class="chart-box"><canvas id="chart-temp"></canvas></div>
+      </article>
+    </section>
+
+    <aside class="side">
+      <section class="card" aria-labelledby="controls-title">
+        <h2 id="controls-title">Kontroller</h2>
+
+        <div class="control">
+          <button id="calibrate-button" class="button button-primary" type="button">Kalibre Et</button>
+          <p class="hint">Cihaz 10 saniye boyunca normal çalışmayı ölçer ve eşikleri yeniden hesaplar.</p>
+        </div>
+
+        <div class="control">
+          <label for="pwm-slider" class="control-label">
+            Motor Hızı (PWM) <output id="pwm-value" for="pwm-slider">60</output>
+          </label>
+          <input id="pwm-slider" type="range" min="0" max="100" step="1" value="60">
+          <p class="hint">Kaydırıcı bırakılınca cihaza gönderilir.</p>
+        </div>
+
+        <div class="control">
+          <label for="temp-threshold-input" class="control-label">Sıcaklık Eşiği (°C)</label>
+          <div class="inline">
+            <input id="temp-threshold-input" type="number" min="20" max="100" step="0.5" value="50">
+            <button id="temp-threshold-button" class="button" type="button">Uygula</button>
+          </div>
+          <p class="hint">20 ile 100 °C arası.</p>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="active-alarms-title">
+        <h2 id="active-alarms-title">Aktif Alarmlar</h2>
+        <ul id="active-alarms" class="active-alarms">
+          <li class="empty">Aktif alarm yok.</li>
+        </ul>
+      </section>
+    </aside>
+
+    <section class="card alarm-history" aria-labelledby="alarm-table-title">
+      <h2 id="alarm-table-title">Son Alarmlar</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Tür</th>
+              <th>Başlangıç</th>
+              <th>Bitiş</th>
+              <th>Süre</th>
+              <th>Tepe Değer</th>
+            </tr>
+          </thead>
+          <tbody id="alarm-table-body">
+            <tr><td colspan="5" class="empty">Kayıt yok.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-area" class="toast-area" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+.pio/
+.vscode/
+logs/
+# Wi-Fi ve MQTT şifreleri. Şablonu include/secrets.example.h dosyasıdır.
+include/secrets.h
