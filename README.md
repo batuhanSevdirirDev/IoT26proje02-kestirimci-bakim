@@ -6,6 +6,8 @@ Bir DC fanın titreşimini, akımını ve sıcaklığını izleyen, normalden sa
 
 Projenin sayfası: [eMuderris, Projelerimiz](https://sites.google.com/view/emuderris/projelerimiz#h.3lawqysawbbi)
 
+**Sistemi tanımak için önce [`SISTEM-REHBERI.md`](SISTEM-REHBERI.md) belgesini okuyun.** Kod bilmeden okunabilir: sistemin işleyişi, bağlantılar, alarm kararı, panelin kullanımı, çalıştırma ve sık sorunlar.
+
 ```
 Sensörler ve fan --- ESP32 ---(Wi-Fi, MQTT)--- Mosquitto --- Sunucu (.NET, SQLite) --- Web paneli
 ```
