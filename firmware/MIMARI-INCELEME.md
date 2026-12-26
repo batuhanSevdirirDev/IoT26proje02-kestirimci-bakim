@@ -1,6 +1,6 @@
 # Cihaz Yazılımı Mimari İncelemesi: Eksikler, Standartlarla Karşılaştırma ve Seçilen Yöntem
 
-- **Durum:** İnceleme ve karar önerisi. Bölüm 5'te "uygulandı" yazan madde dışında hiçbiri henüz uygulanmadı.
+- **Durum:** İnceleme ve karar önerisi (21 Aralık 2026). Bölüm 5'teki maddelerden uygulananların altında "Durum" satırı var; satırı olmayan madde uygulanmadı.
 - **Tarih:** 21 Aralık 2026
 - **Kimin için:** Yazılımı geliştirecek ya da inceleyecek kişiler.
 - **İncelenenler:**
@@ -280,6 +280,7 @@ Alarm kuyruğu boşalınca her kanalın güncel durumu gönderilir:
   - `CALIBRATION_WINDOW_COUNT` 60 yapılır (bir dakika).
   - Karar 9'daki en küçük pay ölçümle belirlenir.
 - Öncelik: Gerçek sensörlerin aşamasında.
+- Durum (26 Aralık 2026): Kısmen. Kalibrasyon 10 pencerede kaldı. En küçük pay eklendi: titreşimde ortalamanın %10'u, akımda 50 mA.
 
 **5.9 · Kalibrasyon sırasında arıza varsa eşikler yanlış olur**
 - Eksik: Kalibrasyon, ölçülen durumu "normal" kabul eder. Fan o sırada zaten dengesizse eşik yüksek çıkar ve arıza hiç alarm vermez.
@@ -322,6 +323,7 @@ Alarm kuyruğu boşalınca her kanalın güncel durumu gönderilir:
   - İkisi `lib/device_logic/`'e taşınır.
   - Onay sırası, zaman aşımı ve sonuçtan önce gelen onay için testler yazılır.
 - Öncelik: Orta.
+- Durum (26 Aralık 2026): Kısmen. İki sınıf taşınmadı. `native_app` testleri gerçek `device_app.cpp` ile gönderim sırasını, bağlantının ölçüm beklenirken kurulmasını ve onayı gelmeyen alarmın yeniden gönderilmesini sınıyor (`test/test_device_app/`).
 
 **5.15 · Cihaz ile simülatörün eşliği elle denetleniyor**
 - Eksik: Sahte formüller simülatörle "aynı" olmalı ama bunu denetleyen bir test yok.

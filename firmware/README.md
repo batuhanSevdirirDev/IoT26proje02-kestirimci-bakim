@@ -9,7 +9,7 @@ Asıl uygulamanın yanında donanım parçalarını tek tek sınayan programlar 
 - **`fan_current_test`:** fan modülü ve akım sensörü testi. Bu belge bu testi anlatır.
 - **`mpu_test`:** MPU-6050 ivme sensörü testi. Bağlantısı ve adımları `MPU-TESTI.md` belgesindedir.
 
-Yükleme (bölüm 2) ve log dosyası iki test için de aynıdır; yalnız komuttaki hedef adı değişir.
+Yükleme (bölüm 3) ve log dosyası iki test için de aynıdır; yalnız komuttaki hedef adı değişir.
 
 Fan testi iki parçayı birlikte sınar:
 
@@ -22,9 +22,74 @@ Eski Arduino taslağı `reference/bilesen_test.ino` dosyasındadır. Pinler, sab
 
 ---
 
-## 1. Bağlantı şeması
+## 1. Bütün sistemin bağlantısı
 
-Güç bağlantıları yapıldı. Aşağıdaki şemada kalan veri hatları var: fanın iki giriş sinyali, akım sensörünün çıkışı ve ortak toprak.
+Asıl uygulama (`device_real_sensors`) bütün parçaları birlikte kullanır. Test programlarının her biri bunların yalnız bir kısmını kullanır; kendi bağlantıları kendi bölümlerinde ya da belgelerinde yeniden gösterilir. Pinlerin hepsi `include/pins.h` dosyasındadır.
+
+### Sinyal bağlantıları
+
+```
+ MPU-6500 ivme sensörü (I2C)                       ESP32 4 röleli kart
+   VCC ------------------------------------------- 3V3
+   GND ------------------------------------------- GND
+   SDA ------------------------------------------- GPIO21
+   SCL ------------------------------------------- GPIO22
+   AD0 ------------------------------------------- GND  (adres 0x68)
+
+ MAX31865 sıcaklık modülü (SPI)
+   VIN ------------------------------------------- 3V3
+   GND ------------------------------------------- GND
+   CLK ------------------------------------------- GPIO18
+   SDO ------------------------------------------- GPIO19
+   SDI ------------------------------------------- GPIO13
+   CS  ------------------------------------------- GPIO5
+   RTD+, RTD- : PT100 probunun iki teli
+   F+ ile RTD+, F- ile RTD- birbirine köprülü (2 telli prob)
+
+ ACS712 30 A akım sensörü (analog)
+   VCC ------------------------------------------- 5V
+   GND ------------------------------------------- GND
+   OUT ------------------------------------------- GPIO34
+   IP uçları: fanın besleme hattında (aşağıda)
+
+ L9110 fan modülü
+   INA ------------------------------------------- GPIO16
+   INB ------------------------------------------- GPIO17
+   Motor çıkışı ---- fan
+
+ Kart üstü LED (cihazın durumu) ------------------ GPIO23
+ Röleler (kullanılmıyor, açılışta LOW) ----------- GPIO32, GPIO33, GPIO25, GPIO26
+```
+
+### Güç ve GND
+
+```
+ Fan adaptörü (+) ----[ ACS712 IP uçları ]---- L9110 VCC
+ Fan adaptörü (-) ---------------------------- L9110 GND
+        |
+        +---- breadboard'daki ortak nokta ---- ESP32 GND
+
+ USB-TTL dönüştürücü 5V ---- ESP32 kartı
+```
+
+- **Kart** USB-TTL dönüştürücüden, **fan** ayrı bir adaptörden beslenir. Kart klemensten besleniyorsa dönüştürücünün 5 V ucu karta bağlanmaz (bölüm 3).
+- **Ortak GND şarttır.** INA, INB ve OUT sinyallerinin gerilimi GND'ye göre ölçülür. ESP32'nin GND'si, L9110'un GND'si ve fan adaptörünün eksi ucu breadboard'da bir noktada birleşir.
+- **Sensör modüllerinin GND'si doğrudan ESP32'nin GND pinine gider.** Fanın akımı bir modülün GND kablosundan geçmemelidir. 23 Aralık 2026'da fanın akımı MAX31865'in GND kablosundan da geçiyordu ve fan dönerken sıcaklık okumalarının dörtte biri bozuldu; kablolar ayrılınca hata kalmadı (`PT100-TESTI.md`, bölüm 5).
+
+### Bağlantıyla ilgili notlar
+
+- **MPU ve MAX31865 3,3 V ile beslenir.** Böylece veri hatlarına ESP32'nin dayanamayacağı 5 V gelmez. Modül MPU-6050 diye satıldı, çipin kimliği 0x70, yani MPU-6500; yazılım ayarları kimliğe göre yapar (`MPU-TESTI.md`).
+- **SDI neden GPIO13:** ESP32'de bu işin alışılmış pini GPIO23'tür; bu kartta GPIO23'te LED var.
+- **Akım neden GPIO34:** GPIO34, Wi-Fi açıkken de okunabilen ADC1 birimine bağlıdır. ADC2 pinleri Wi-Fi açıkken okunamaz. GPIO34 yalnız giriş olabilir ve iç direnci yoktur; OUT bağlı değilken pin boşta kalır ve rastgele değer okur.
+- **ACS712'nin IP uçları ters bağlıdır.** Akım eksi ölçülür; yazılım -1 ile çarparak düzeltir (`CURRENT_SENSOR_POLARITY`). Uçlar düzeltilirse bu değer +1 yapılır.
+- **MAX31865'in referans direnci 430 ohm'dur** (direncin üstünde 431 yazar). Değer `device_config.h` içindeki `MAX31865_RREF_OHM` sabitindedir.
+- **Planlanan değişiklik:** Akım, ESP32'nin ADC'si yerine INA219 modülüyle ölçülecek. INA219 akımı kendisi ölçer ve I2C hattından (GPIO21/22) sayı olarak gönderir. Kodu henüz yazılmadı. O zamana kadar kart her açıldığında ya da RST'den sonra fan %60'ta 15 saniye döndürülür ve panelden yeniden kalibrasyon yapılır, çünkü RST'den sonra akım okumasının yaklaşık 50 mA kaydığı görüldü (`UCTAN-UCA-DOGRULAMA.md`, bölüm 4).
+
+---
+
+## 2. Fan testinin bağlantısı
+
+Fan testi yalnız fan modülünü ve akım sensörünü kullanır. Şemada bu testin veri hatları var: fanın iki giriş sinyali, akım sensörünün çıkışı ve ortak toprak.
 
 ```
    ESP32 4 röleli kart                         L9110 fan modülü
@@ -58,7 +123,7 @@ Test, güç yolunun şöyle kurulduğunu varsayar:
   5 V ---------------------------------------------- ACS712 VCC
 ```
 
-Sensör farklı bir yere bağlıysa test bunu akımın işaretinden anlar ve yazar (bkz. bölüm 4).
+Sensör farklı bir yere bağlıysa test bunu akımın işaretinden anlar ve yazar (bkz. bölüm 5).
 
 ### Bağlamadan önce dikkat edilecekler
 
@@ -66,13 +131,15 @@ Sensör farklı bir yere bağlıysa test bunu akımın işaretinden anlar ve yaz
 
 **GPIO34'e 3,3 V'tan yüksek gerilim gelmemeli.** ACS712 5 V ile beslendiğinde akım yokken OUT ucunda yaklaşık 2,5 V olur. Her 1 A akım bu gerilimi 66 mV değiştirir. OUT'un 3,3 V'u geçmesi için yaklaşık 12 A akım gerekir. Küçük bir fan bu kadar akım çekmez. ADC yine de bir ölçümde en büyük değeri (4095) okursa test bunu KALDI olarak yazar. Bu durumda OUT bağlantısını ayırıp gerilimi multimetreyle ölçün.
 
-**Ölçüm, ESP32 ADC'sinin en az doğru bölgesinde yapılıyor.** Espressif, ESP32 ADC'si için 11 dB zayıflatmada doğru ölçüm aralığını yaklaşık 150-2450 mV olarak veriyor. ACS712'nin sıfır noktası olan 2500 mV bu aralığın tam üst sınırında. Bu yüzden okumada gürültü ve kayma beklenir. Testin 1. ve 2. adımı bunun büyüklüğünü ölçer. ADS1115 gelince ya da OUT ucuna gerilim bölücü takılınca bu sorun ortadan kalkar. Kodda bu konuda bir değişiklik yapılmadı; karar size ait.
+**Ölçüm, ESP32 ADC'sinin en az doğru bölgesinde yapılıyor.** Espressif, ESP32 ADC'si için 11 dB zayıflatmada doğru ölçüm aralığını yaklaşık 150-2450 mV olarak veriyor. ACS712'nin sıfır noktası olan 2500 mV bu aralığın tam üst sınırında. Bu yüzden okumada gürültü ve kayma beklenir. Testin 1. ve 2. adımı bunun büyüklüğünü ölçer. Kesin çözüm olarak INA219 planlandı (bölüm 1).
 
 **GPIO34'ün iç direnci yok.** Bu pin yalnız giriş olabilir ve içinde pull-up ya da pull-down direnci yoktur. OUT bağlı değilken pin boşta kalır ve rastgele değer okur. Test bu durumda sıfır noktası ya da gürültü denetiminde hata verir.
 
 ---
 
-## 2. Yükleme
+## 3. Yükleme
+
+Bu bölüm bütün hedefler için geçerlidir; komuttaki hedef adı değişir.
 
 ### Gerekenler
 
@@ -103,7 +170,7 @@ Proje, platformu ve derleyiciyi PlatformIO'nun ortak klasörüne değil `%USERPR
 
 ---
 
-## 3. Testin adımları
+## 4. Testin adımları
 
 Her adımın başında seri ekrana bir **"Gözle kontrol"** satırı çıkar. O satır çıkınca fana bakın; fanın dönüp dönmediğini ve yönünü yazılım ölçemez.
 
@@ -132,7 +199,7 @@ Test bittikten sonra fan kapalı kalır ve her saniye bir **"İzleme"** satırı
 
 ---
 
-## 4. Çıktı nasıl okunur
+## 5. Çıktı nasıl okunur
 
 ### Ham örnek satırları
 
@@ -177,16 +244,16 @@ En sondaki **SONUÇ** bölümü bütün denetimleri tekrar listeler ve sayar. Al
 
 Fan ileri ve geri yönde dönerken akım eşiği aşarsa test şu iki nottan birini yazar:
 
-- **İşaret aynı:** Akım iki yönde de aynı yöne akıyor. Sensör fan modülünün besleme hattında. Bölüm 1'deki bağlantı budur.
+- **İşaret aynı:** Akım iki yönde de aynı yöne akıyor. Sensör fan modülünün besleme hattında. Bölüm 1 ve 2'deki bağlantı budur.
 - **İşaret değişti:** Sensör L9110 çıkışı ile motor arasında.
 
 İleri yönde akım eksi çıkarsa sensörün IP+ ve IP- uçları ters bağlıdır. Bu durumda akımın büyüklüğü yine doğru ölçülür; yalnız işareti terstir.
 
 ---
 
-## 5. Sık karşılaşılan sorunlar
+## 6. Sık karşılaşılan sorunlar
 
-**Yüklemede "Failed to connect to ESP32".** Kart yükleme kipine girmemiştir. Bölüm 2'deki IO0 ve RST sırasını tekrarlayın. TX ve RX uçlarının çapraz bağlandığını kontrol edin.
+**Yüklemede "Failed to connect to ESP32".** Kart yükleme kipine girmemiştir. Bölüm 3'teki IO0 ve RST sırasını tekrarlayın. TX ve RX uçlarının çapraz bağlandığını kontrol edin.
 
 **Seri ekranda "Brownout detector was triggered" ve kart yeniden başlıyor.** Fan kalkarken besleme gerilimi düşüyor. Fanı ESP32'den ayrı bir beslemeden çalıştırın ya da beslemenin akım kapasitesini artırın. Yumuşak kalkış bu sorunu azaltmak için var.
 
@@ -196,20 +263,20 @@ Fan ileri ve geri yönde dönerken akım eşiği aşarsa test şu iki nottan bir
 
 **Fan dönmüyor.** INA (GPIO16) ve INB (GPIO17) hatlarını, ortak GND'yi ve fan modülünün beslemesini kontrol edin.
 
-**Akım eksi çıkıyor.** ACS712'nin IP+ ve IP- uçları ters bağlıdır. Bölüm 4'e bakın.
+**Akım eksi çıkıyor.** ACS712'nin IP+ ve IP- uçları ters bağlıdır. Bölüm 5'e bakın.
 
-**Gürültü 50 mA'dan büyük.** ESP32 ADC'si bu gerilimde gürültülüdür (bölüm 1). Kabloları kısaltın, ACS712'nin GND'sini doğrudan ESP32 GND'sine bağlayın. Gürültü yine yüksekse ADS1115 gelene kadar bu durum kabul edilir; test eşiği gürültüye göre kendisi yükseltir.
+**Gürültü 50 mA'dan büyük.** ESP32 ADC'si bu gerilimde gürültülüdür (bölüm 2). Kabloları kısaltın, ACS712'nin GND'sini doğrudan ESP32 GND'sine bağlayın. Gürültü yine yüksekse INA219'a geçilene kadar bu durum kabul edilir; test eşiği gürültüye göre kendisi yükseltir.
 
 ---
 
-## 6. Dosyalar
+## 7. Dosyalar
 
 **Ayarlar:**
-- `platformio.ini`: derleme ayarları ve iki derleme hedefi.
+- `platformio.ini`: derleme ayarları ve bütün derleme hedefleri.
 - `include/pins.h`: bütün pinler.
-- `include/config.h`: iki testin bütün sayısal ayarları (örnek sayıları, bekleme süreleri, eşikler).
+- `include/config.h`: test programlarının ve sürücülerin sayısal ayarları (örnek sayıları, bekleme süreleri, eşikler). Asıl uygulamanın ayarları `src/apps/device/device_config.h` dosyasındadır.
 
-**İki testin ortak birimleri (`src/`):**
+**Ortak sürücüler (`src/`):**
 - `src/fan.cpp`: `fan`, `fanStop`, `fanSoftStart`.
 - `src/current_sensor.cpp`: ADC okuma, ham blok, ortalama, akım hesabı.
 - `src/relays.cpp`: röleleri kapatır.
@@ -217,9 +284,11 @@ Fan ileri ve geri yönde dönerken akım eşiği aşarsa test şu iki nottan bir
 - `src/mpu6050_raw.cpp`: MPU-6050 register okuma ve yazma, ham değerden birime çevirme.
 - `src/vibration.cpp`: MPU-6050'den titreşim ölçümü.
 - `src/check_report.cpp`: denetim sonuçlarını kaydeder ve "SONUÇ" bölümünü yazar.
-- `src/common_texts.h`: iki testin ortak metinleri.
+- `src/common_texts.h`: test programlarının ortak metinleri.
 - `src/log.cpp`: `logLine`, seri ekrana satır yazan işlev.
 - `src/timing.h`: `waitUntilMicros`, örnekleri eşit aralıkla almak için bekleme.
+
+**Asıl uygulama (`src/apps/device/`):** Klasör yapısı ve her dosyanın işi `CIHAZ-YAZILIMI-MIMARISI.md` bölüm 5'te.
 
 **Fan testi (`src/apps/fan_current_test/`):**
 - `main.cpp`: açılışta röleleri ve fanı kapatır, testi çalıştırır, sonra izleme satırlarını yazar.
@@ -235,6 +304,8 @@ Fan ileri ve geri yönde dönerken akım eşiği aşarsa test şu iki nottan bir
 **Sıcaklık teşhis testi (`src/apps/pt100_noise_test/`):**
 - `main.cpp`, `noise_test.cpp`, `texts.h`. Ayrıntı `PT100-TESTI.md` belgesinde.
 
+**Diğer donanım testleri:** `src/apps/fan_vibration_test/` ve `src/apps/pwm_sampling_test/` (fan ile titreşim ve akım örneklemesi), `src/apps/endurance_test/` (`UZUN-SURELI-TEST.md`).
+
 **Bilgisayarda çalışan testler (`test/`):**
 - `test_device_logic/`: `lib/` klasöründeki hesap ve kuralların birim testleri.
 - `test_device_app/`: asıl uygulamanın ana döngüsü ve sensör kaynakları, sahte donanımla. Sensörün açılışta takılı olmaması, çalışırken kopması, gücünün kesilip gelmesi gibi durumları kart olmadan dener. Sahte donanım `fake_device.cpp` dosyasındadır.
@@ -245,6 +316,8 @@ Fan ileri ve geri yönde dönerken akım eşiği aşarsa test şu iki nottan bir
 - `scripts/tempfile_encoding.py`: proje yolundaki Türkçe harf yüzünden gereken bağlayıcı düzeltmesi.
 - `reference/bilesen_test.ino`: eski Arduino taslağı, yalnız başvuru için.
 
-## 7. Bu sürümde olmayanlar
+## 8. Yapılmayanlar
 
-ADS1115, LED testi ve seri menü bu sürümde yok. Parçalar geldikçe eklenecek.
+- **INA219:** Planlandı, kodu yazılmadı (bölüm 1).
+- **Harici bağlantı LED'i (GPIO4):** Kodda kapalı (`LINK_LED_INSTALLED` 0). Bağlantının durumu seri ekrandaki durum satırından izlenir.
+- **Seri menü:** Yok. Testler kart açılınca kendiliğinden başlar.

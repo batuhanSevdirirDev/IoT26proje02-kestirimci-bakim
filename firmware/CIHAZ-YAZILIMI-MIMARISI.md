@@ -110,7 +110,7 @@ Bölüm 17'deki denemeler bu iki davranışı "sunucu hatası, cihaz hatası de�
 
 **Kart:** ESP32-WROOM-32E tabanlı 4 röleli kart, PlatformIO kart adı `esp32dev`. USB yok; yükleme USB-TTL dönüştürücüyle yapılır. Arduino çekirdeği 2.0.17 (`platform = espressif32@6.9.0`), ESP-IDF 4.4 tabanlı.
 
-Pinler `include/pins.h` dosyasındadır ve bu tasarım hiçbir pini değiştirmez.
+Pinler `include/pins.h` dosyasındadır ve bu tasarım hiçbir pini değiştirmez. Bütün sistemin bağlantı şeması `README.md` bölüm 1'dedir.
 
 **L9110 fan modülü (GPIO16 INA, GPIO17 INB)**
 - Durum: Bağlı ve kartta denendi. `fan_current_test` 11 denetimden geçti, 1 uyarı verdi.
@@ -127,30 +127,28 @@ Pinler `include/pins.h` dosyasındadır ve bu tasarım hiçbir pini değiştirme
 - Durum: Bağlı ve kartta denendi. Modül MPU-6050 diye satılmış, çipin kimliği 0x70, yani MPU-6500. Yazılım ayarları kimliğe göre yapar (`MPU-TESTI.md`).
 - Sürücü: `src/mpu6050_raw.*` (kütüphanesiz, klon çiplerle de çalışır), `src/vibration.*`, `src/i2c_util.*`.
 
-**ADS1115 ADC (I2C, adres 0x48; ACS712 çıkışı A0 girişine)**
-- Durum: Henüz gelmedi. Gelince akım ölçümü ESP32 ADC'si yerine bununla yapılacak.
+**Akım ölçümünün değiştirilmesi (plan)**
+- İlk plan, ACS712'nin çıkışını ESP32 ADC'si yerine ADS1115 ile okumaktı (I2C, adres 0x48). 24 Aralık 2026'daki kart denemelerinden sonra bunun yerine INA219 seçildi (karar 14): modül akımı kendisi ölçer ve I2C ile sayı olarak gönderir; ESP32'nin ADC'si ve 30 A'lik ACS712 aradan çıkar.
+- Durum: Kodu yazılmadı. O zamana kadar kart her açıldığında ya da RST'den sonra yeniden kalibrasyon yapılır.
 
 **MAX31865 ve PT100 sıcaklık sensörü (SPI: SCK 18, MISO 19, MOSI 13, CS 5)**
 - Durum: Bağlı ve kartta denendi (23 Aralık 2026). `pt100_test` 7 denetimden geçti, uyarı vermedi. Kopuk uç denemesi ve termometreyle karşılaştırma yapılmadı. `device_real_sensors` hedefi sıcaklığı bu sensörden okur; 24 Aralık 2026'da kartta denendi. Ayrıntı `PT100-TESTI.md` belgesinde.
 - Sürücü: `src/max31865.*` (kütüphanesiz). `pt100_test` ve `Max31865TemperatureSource` kullanır.
 - Ayrıntı: 2 telli bağlantı, RNOMINAL 100 Ω. Modülün referans direnci (RREF) 430 Ω; testte ölçümden bulundu, direncin üstündeki 431 yazısı da aynı değeri gösteriyor.
 
-**PT100'ün ADS1115 ile okunması**
-- Durum: Yedek yol; MAX31865 kullanılamazsa.
-
 **Kart üstü LED (GPIO23)**
-- Durum: Var. Bu tasarımda cihaz durumunu gösterecek (bölüm 10).
+- Durum: Cihazın durumunu gösterir (bölüm 10).
 
 **Harici LED (GPIO4, 220 Ω ile)**
-- Durum: İsteğe bağlı; takılı olup olmadığı bilinmiyor. `pins.h` dosyasında yok.
+- Durum: Kullanılmıyor. Kodda kapalıdır (`LINK_LED_INSTALLED` 0); bağlantının durumu seri ekrandaki durum satırından izlenir.
 
 **Röleler (GPIO32, 33, 25, 26)**
 - Durum: Kullanılmıyor. Açılışta çıkış yapılıp LOW tutulur (`relaysBegin`).
 
 **Besleme**
 - Fan ve L9110 ayrı bir adaptörden beslenir.
-- ESP32 USB-TTL dönüştürücüden beslenir. ACS712, ESP32 kartının bir pininden beslenir.
-- Fan adaptörünün eksi ucu ile ESP32 GND arasında tek bir kablo vardır.
+- ESP32 USB-TTL dönüştürücüden beslenir. ACS712 kartın 5 V pininden, MPU ve MAX31865 3V3 pininden beslenir.
+- ESP32'nin GND'si, L9110'un GND'si ve fan adaptörünün eksi ucu breadboard'da bir noktada birleşir. Sensör modüllerinin GND'si doğrudan ESP32'nin GND pinine gider. Fanın akımı bir modülün GND kablosundan geçerse ölçüm bozulur: 23 Aralık 2026'da MAX31865'in SPI haberleşmesi bu yüzden bozuluyordu (`PT100-TESTI.md`, bölüm 5).
 - ACS712'nin VCC ucu 5 V'a bağlıdır; ölçülen sıfır noktası da (yaklaşık 2500 mV) buna uyar. 3,3 V'a bağlanırsa `config.h` içindeki ACS712 sabitleri yanlış kalır.
 
 **Wi-Fi:** ESP32 yalnızca 2,4 GHz'te çalışır. Demoda ağı ESP32 kurar (bölüm 12.1).
@@ -162,7 +160,7 @@ Pinler `include/pins.h` dosyasındadır ve bu tasarım hiçbir pini değiştirme
 
 Yazılım dört katmandan oluşur. Her katman yalnızca altındaki katmanı kullanır.
 
-1. **Sürücüler:** Donanımla doğrudan konuşan kod. Çoğu zaten var (`src/` kökündeki dosyalar). Bu tasarımda yeni sürücü yalnızca MAX31865 ve ADS1115 için yazılır (aşama 6).
+1. **Sürücüler:** Donanımla doğrudan konuşan kod (`src/` kökündeki dosyalar). Tasarım sırasında eksik olan MAX31865 sürücüsü sonradan yazıldı (`src/max31865.*`).
 2. **Sensör kaynakları:** Her ölçüm türü için tek bir arayüz (titreşim, akım, sıcaklık). Her arayüzün bir sahte, bir ya da daha fazla gerçek uygulaması vardır. Hangisinin kullanılacağı derleme bayrağıyla seçilir. Üst katmanlar verinin sahte mi gerçek mi olduğunu bilmez.
 3. **İzleme mantığı:** Kalibrasyon, eşik denetimi, cihaz durumunun belirlenmesi, komutların denetlenmesi. Arduino'ya bağlı olmayan saf C++ koddur ve bilgisayarda birim testiyle sınanabilir (`lib/device_logic/`).
 4. **Uygulama ve haberleşme:** Ölçümleri izleme mantığına veren, LED'i ve fanı yöneten, MQTT mesajlarını üreten ve gelen komutları işleyen kod. ESP32'nin Wi-Fi ağı, sunucunun bulunması, saatin sunucudan alınması, MQTT, bağlantı yokken saklama ve kalıcı ayarlar burada.
@@ -249,6 +247,8 @@ firmware/
     apps/
       mpu_test/                      mevcut
       fan_current_test/              mevcut
+      fan_vibration_test/, pwm_sampling_test/, pt100_test/, pt100_noise_test/, endurance_test/
+                                     sonradan eklenen donanım testleri
       device/                        yeni
         main.cpp                     setup ve loop; kısa
         device_config.h              uygulamanın bütün sayısal ayarları
@@ -266,8 +266,7 @@ firmware/
           mock_sources.h/.cpp        sahte kaynaklar
           mpu_vibration_source.h/.cpp
           adc_current_source.h/.cpp
-          ads1115_current_source.h/.cpp        (aşama 6)
-          max31865_temperature_source.h/.cpp   (aşama 6)
+          max31865_temperature_source.h/.cpp
           sampler_task.h/.cpp        2 ms'lik örnekleme ve 1 saniyelik pencere
           temperature_task.h/.cpp    saniyede bir sıcaklık okuma
         control/
@@ -282,6 +281,7 @@ firmware/
           payloads.h/.cpp            JSON üretme ve okuma
   test/
     test_device_logic/test_main.cpp  lib/device_logic için birim testleri (bölüm 17.1)
+    test_device_app/                 asıl uygulamanın sahte donanımla testleri (bölüm 17.1)
 ```
 
 Dosyaların sorumlulukları sonraki bölümlerde ayrıntılı anlatılıyor.
@@ -301,11 +301,11 @@ ESP32'nin iki çekirdeği var. Arduino çekirdeği 2.0.17'de `loop` 1. çekirdek
 **`temperatureTask` (yeni)**
 - Çekirdek ve öncelik: 1. çekirdek, öncelik 2.
 - İşi: Saniyede bir sıcaklık kaynağını okur ve son değeri paylaşılan bir değişkene yazar.
-- Neden ayrı görev: Adafruit MAX31865 kütüphanesinin `readRTD` işlevi her okumada yaklaşık 75 ms bekler. Bu değer doğrulanmamış bir bilgi; bölüm 20'ye bakın. Bu bekleme örnekleme görevinin içinde yapılsaydı 2 ms'lik ritim bozulurdu.
+- Neden ayrı görev: Bir sıcaklık okuması kendi sürücümüzle (`src/max31865.*`) kartta yaklaşık 86 ms sürüyor (23 Aralık 2026). Bu bekleme örnekleme görevinin içinde yapılsaydı 2 ms'lik ritim bozulurdu.
 
 **Arduino `loop`**
 - Çekirdek ve öncelik: 1. çekirdek, öncelik 1.
-- İşi: Uygulama mantığının tamamı burada çalışır (`DeviceApp::loopOnce`). Durumun tek sahibi bu görevdir. Kalibrasyon, eşik dedektörleri, alarm gönderim kuyruğu, fan denetleyicisi ve LED yalnızca buradan değiştirilir.
+- İşi: Uygulama mantığının tamamı burada çalışır (`deviceAppLoopOnce`). Durumun tek sahibi bu görevdir. Kalibrasyon, eşik dedektörleri, alarm gönderim kuyruğu, fan denetleyicisi ve LED yalnızca buradan değiştirilir.
 
 **`brokerDiscoveryTask` (yeni)**
 - Çekirdek ve öncelik: 1. çekirdek, öncelik 1.
@@ -336,27 +336,29 @@ ESP32'nin iki çekirdeği var. Arduino çekirdeği 2.0.17'de `loop` 1. çekirdek
 - `CommandMessage` içinde komut JSON'unun ham metni (`char payload[COMMAND_PAYLOAD_MAX_BYTES]`) ve uzunluğu vardır.
 - Kuyruk doluysa komut atılır ve log yazılır.
 
-**`publishedQueue`:** FreeRTOS kuyruğu, 16 eleman, `int` tipinde (MQTT mesaj kimliği).
+**`acknowledgedQueue`:** FreeRTOS kuyruğu, 16 eleman, `int` tipinde (MQTT mesaj kimliği). Tasarımdaki adı `publishedQueue`.
 - MQTT olay işleyicisi `MQTT_EVENT_PUBLISHED` geldiğinde yazar, `loop` okur.
 - Alarm gönderim kuyruğundaki olayın broker'a ulaştığını bu yolla öğrenir (bölüm 12.6).
 
-**`mqttConnected`:** `std::atomic<bool>`.
+**`outgoingQueue` ve `resultQueue` (21 Aralık'ta eklendi):** Ana döngü giden mesajları `outgoingQueue` kuyruğuna (8 eleman) bırakır, yayın görevi okur. Yayın görevi alarm olaylarının mesaj kimliğini `resultQueue` kuyruğuyla (16 eleman) ana döngüye bildirir.
+
+**`connected` (`mqttLinkIsConnected`):** `std::atomic<bool>`. Tasarımdaki adı `mqttConnected`.
 - MQTT olay işleyicisi yazar; `loop` ve `brokerDiscoveryTask` okur.
 
-**`stationEventQueue`:** FreeRTOS kuyruğu, 8 eleman.
+**`stationEvents`:** FreeRTOS kuyruğu, 8 eleman.
 - Wi-Fi olay işleyicisi yazar: bir cihaza adres verildi (adresiyle) ya da bir cihaz ayrıldı. `brokerDiscoveryTask` okur.
 
-**`brokerAddress`:** Bulunan sunucunun IPv4 adresi (`uint32_t`, bulunmadıysa 0), `std::atomic<uint32_t>`.
+**`currentAddress` (`brokerDiscoveryAddress`):** Bulunan sunucunun IPv4 adresi (`uint32_t`, bulunmadıysa 0), `std::atomic<uint32_t>`.
 - `brokerDiscoveryTask` yazar. `loop` yalnızca durum satırında okur.
 
 **Saat:** Saat ESP32'nin sistem saatine `settimeofday` ile yazılır. Saatin alınıp alınmadığı `std::atomic<bool> clockSynced` ile tutulur.
 - `brokerDiscoveryTask` yazar. `samplerTask` her pencere sonunda okuyarak `windowEndEpochMs` değerini üretir.
 
-**`latestTemperature`:** Bir `SensorReading` ve onu koruyan `portMUX_TYPE`.
+**`latestReading` (`latestTemperatureReading`):** Bir `SensorReading` ve onu koruyan `portMUX_TYPE`.
 - `temperatureTask` yazar, `samplerTask` okur.
 - Okuma ve yazma `taskENTER_CRITICAL` ile korunur; yapı küçük olduğu için kopyalama kısa sürer.
 
-**`commandedPwmPercent`:** `std::atomic<uint8_t>`.
+**`appliedPercent` (`fanAppliedPercent`):** `std::atomic<uint8_t>`. Fana o anda uygulanan güç.
 - `loop` (fan denetleyicisi) yazar; `samplerTask` ve sahte akım kaynağı okur.
 - Sahte akım kaynağı akımı bu değere göre hesaplar.
 
@@ -514,19 +516,13 @@ Eksi akım ve ADC'nin aralık sonu uyarıları seri ekrana açılış başına b
   - PWM'in açık kısmında örnekleyip doluluk oranıyla çarpma: fark +7,3 mA, ama her PWM değişiminden sonra faz taraması gerektiriyor.
 
   İkisi de doğru sonuç verdi; daha basit olduğu için 1050 Hz seçildi.
-- **Sensörlerde yeniden deneme (24 Aralık 2026):** Bağlantı düzelince RST gerekmeden ölçüm geri gelsin diye eklendi. Kartta henüz denenmedi.
+- **Sensörlerde yeniden deneme (24 Aralık 2026):** Bağlantı düzelince RST gerekmeden ölçüm geri gelsin diye eklendi. Aynı gün kartta denendi: MPU'nun ve MAX31865'in kabloları çalışırken çıkarılıp takıldı, ölçüm RST olmadan geri geldi (`UCTAN-UCA-DOGRULAMA.md`, E2E-11 ve E2E-12).
   - **Titreşim:** Çip açılışta bulunamazsa 5 saniyede, çalışırken koparsa saniyede bir yeniden ayarlanır. Ayar yazılana kadar örnek alınmaz. Her pencerede ivme aralığı geri okunur; çipin gücü kesilip geldiyse pencere geçersiz sayılır ve çip yeniden ayarlanır.
   - **Sıcaklık:** Her ölçümden sonra çipin ayarı, eşikleri ve ham değeri geri okunur. Tutmazsa aynı saniyede bir kez daha ölçülür, yine tutmazsa sonuç `ReadError` olur. PT100 arızasında tekrar denenmez.
   - **Akım:** Yalnız açılıştaki sıfır noktası 2300-2700 mV dışındaysa, fan durdurulunca sıfır yeniden ölçülür. Geçerli bir sıfır noktası çalışırken değişmez.
 - **Ek denetim:** Akım penceresinde beklenen örneklerin (500 × 2) %90'ından azı alınabildiyse değer `ReadError` olur.
 
-**`Ads1115CurrentSource` ve `Max31865TemperatureSource`:** Aşama 6'da, parçalar gelince yazılır. Kütüphaneler:
-- `adafruit/Adafruit ADS1X15@2.6.2`
-- `adafruit/Adafruit MAX31865 library@1.6.2`
-
-Bu sürümler PlatformIO kayıt servisinde 20 Aralık 2026'da görülen en son sürümlerdir.
-
-MAX31865 kaynağında her okumada `readFault` denetlenir. Hata varsa sonuç `SensorFault` olur, hata bitleri seri ekrana yazılır ve `clearFault` çağrılır.
+**`Max31865TemperatureSource`:** Tasarımda Adafruit kütüphanesiyle yazılması öngörülmüştü; kendi sürücümüzle yazıldı (aşağıdaki uygulama notu). `Ads1115CurrentSource` yazılmadı; akım için INA219 planlandı (karar 14).
 
 **Uygulama notu (23 Aralık 2026):** `Max31865TemperatureSource` yazıldı. Yukarıdaki tariften ayrıldığı yerler:
 - Adafruit kütüphanesi yerine kartta denenen kendi sürücümüz (`src/max31865.*`) kullanılır.
@@ -559,7 +555,7 @@ Pencerede yeterli örnek yoksa değer geçersizdir (`ReadError`). Geçersiz değ
 ### 8.3 Sıcaklık
 
 - **Sahte kaynak:** formülden.
-- **MAX31865 kaynağı:** `temperature(RNOMINAL, RREF)` ile.
+- **MAX31865 kaynağı:** Çipin verdiği 15 bitlik sayı dirence çevrilir (`max31865CodeToOhms`, RREF 430 ohm), sıcaklık IEC 60751 denkleminden çözülür (`pt100OhmsToCelsius`, `lib/signal_math/pt100_math.cpp`).
 - **Geçerlilik:** Sonuç -50 ile 250 °C arasında değilse `OutOfRange` sayılır. Bu aralık sunucununkiyle aynıdır.
 
 ### 8.4 Gönderilen sayıların yuvarlanması
@@ -598,7 +594,7 @@ Kalibrasyonun durumları:
 Hesap, simülatördeki `FinishCalibrationAsync` ile aynıdır:
 - Ortalama ve standart sapma hesaplanır. Standart sapma nüfus formülüyle bulunur: farkların karesinin ortalamasının karekökü, yani n'e bölünür, n-1'e değil.
 - `esik = ortalama + 3 × standart_sapma`.
-- Karar 9 kabul edilirse eşik en az `ortalama + CALIBRATION_MINIMUM_MARGIN_*` olur.
+- Eşik en az `ortalama + en küçük pay` olur (karar 9): titreşimde ortalamanın %10'u, akımda 50 mA.
 - Sıcaklık kalibre edilmez. Eşiği varsayılan 50 °C'dir ya da `set_threshold` komutuyla gelen değerdir.
 
 Kalibrasyon bitince:
@@ -630,7 +626,7 @@ Sunucudaki `CommandValidator` ile aynı kurallar uygulanır. Sunucu zaten denetl
 - **`set_pwm`:** Yalnızca `pwm` parametresini alır. Değer 0 ile 100 arasında bir tam sayı olmalı.
 - **Diğer durumlar:** Bilinmeyen komut adı, eksik `cmd`, fazladan parametre ya da bozuk JSON reddedilir. Seri ekrana sebebiyle birlikte yazılır, durum değişmez.
 
-`id` alanı yalnızca loglarda kullanılır. Karar 13 kabul edilirse son 8 komut kimliği tutulur ve aynı kimlikle gelen ikinci komut uygulanmaz.
+`id` alanı yalnızca loglarda kullanılır. Son 8 komut kimliği tutulur (karar 13) ve aynı kimlikle gelen ikinci komut uygulanmaz.
 
 ### 9.5 Cihaz kimliği (`device_id.*`)
 
@@ -646,6 +642,7 @@ LED yalnızca `loop` içinden, `millis()` ile zamanlanarak sürülür; `delay` k
 - `calibrating`: 500 ms yanık, 500 ms sönük.
 - `warning`: 150 ms yanık, 150 ms sönük.
 - `alarm`: Sürekli yanık.
+- **Sensör arızası** (bir sensör geçerli ölçüm vermiyor): 2 saniyede bir iki kısa yanma. Kalibrasyon, alarm ve uyarı gösterimleri bundan önce gelir.
 - **Açılış hatası** (geçersiz cihaz kimliği, eksik `secrets.h` değeri): 50 ms yanık, 50 ms sönük. Bu durumda cihaz başka hiçbir iş yapmaz.
 
 **Harici LED (GPIO4), takılıysa (karar 11), bağlantının durumu:**
@@ -664,9 +661,9 @@ Durum LED'i ağdan bağımsızdır. Wi-Fi ya da broker yokken de eşik denetimi 
 - `update(nowMs)` her `loop` turunda çağrılır. Son adımdan bu yana `FAN_SOFT_START_STEP_DELAY_MS` (30 ms) geçtiyse gücü `FAN_SOFT_START_STEP_PERCENT` (5) kadar hedefe yaklaştırır.
 - Güç azalırken de aynı adımlar kullanılır.
 - Yön her zaman ileridir.
-- Her değişiklikte `commandedPwmPercent` güncellenir.
+- Her değişiklikte `appliedPercent` güncellenir; diğer görevler bunu `fanAppliedPercent` ile okur.
 
-Fan modülü bağlı değilken de bu denetleyici çalışır. `FAN_OUTPUT` derleme ayarı `FAN_OUTPUT_NONE` yapılırsa pinlere hiçbir şey yazılmaz; yalnızca `commandedPwmPercent` değişir ve sahte akım buna göre hesaplanır.
+Fan modülü bağlı değilken de bu denetleyici çalışır. `FAN_OUTPUT` derleme ayarı `FAN_OUTPUT_NONE` yapılırsa pinlere hiçbir şey yazılmaz; yalnızca `appliedPercent` değişir ve sahte akım buna göre hesaplanır.
 
 **Açılış sırası:**
 1. `relaysBegin`
@@ -697,18 +694,18 @@ Fan modülü bağlı değilken de bu denetleyici çalışır. `FAN_OUTPUT` derle
 - Wi-Fi uyku kipi kapatılır (`WiFi.setSleep(false)`).
 - Wi-Fi olayları `WiFi.onEvent` ile dinlenir:
   - `ARDUINO_EVENT_WIFI_AP_STACONNECTED`: Bir cihazın bağlandığı MAC adresiyle loglanır.
-  - `ARDUINO_EVENT_WIFI_AP_STAIPASSIGNED`: Cihaza verilen adres (`info.wifi_ap_staipassigned.ip`) `stationEventQueue` kuyruğuna bırakılır.
+  - `ARDUINO_EVENT_WIFI_AP_STAIPASSIGNED`: Cihaza verilen adres (`info.wifi_ap_staipassigned.ip`) `stationEvents` kuyruğuna bırakılır.
   - `ARDUINO_EVENT_WIFI_AP_STADISCONNECTED`: Ayrılan cihazın MAC adresi loglanır ve kuyruğa "liste değişti" bilgisi bırakılır.
 
 **Sunucu bulma görevinin durumları (`broker_discovery.cpp`, `brokerDiscoveryTask`):**
 
 1. **`Searching` (arama):** MQTT istemcisi durmuş durumdadır. Aday adresler şunlardır:
-   - `stationEventQueue` kuyruğundan gelen adresler.
+   - `stationEvents` kuyruğundan gelen adresler.
    - `BROKER_CANDIDATE_REFRESH_MS` (3 sn) aralıkla okunan bağlı cihazların adresleri. Liste `esp_wifi_ap_get_sta_list` ile alınır, adresler `esp_netif_get_sta_list` ile eşlenir.
    - Kalıcı ayarlardaki `broker_ip`. Bu adres bağlı cihazlar arasındaysa ilk o denenir.
 
    Her aday için 1883 portuna TCP bağlantısı denenir: `WiFiClient::connect(ip, 1883, BROKER_PROBE_TIMEOUT_MS)`, süre sınırı 500 ms. Bağlantı açılırsa hemen kapatılır. Açık bulunan ilk aday seçilir. Hiçbir aday yoksa ya da hiçbirinde port açık değilse 3 saniye beklenip tekrarlanır.
-2. **`ClockSync` (saat alma):** Seçilen adresten saat alınır (bölüm 12.2). Başarısız olsa da sonraki adıma geçilir; saat daha sonra yeniden denenir.
+2. **`serverClockSync` (saat alma):** Seçilen adresten saat alınır (bölüm 12.2). Başarısız olsa da sonraki adıma geçilir; saat daha sonra yeniden denenir.
 3. **`Connecting` (bağlanma):** `esp_mqtt_client_set_uri(client, "mqtt://<adres>:1883")` ve `esp_mqtt_client_start` çağrılır. İki durumda istemci durdurulur (`esp_mqtt_client_stop`), aday `BROKER_REJECT_COOLDOWN_MS` (30 sn) boyunca atlanır ve aramaya dönülür:
    - `BROKER_CONNECT_TIMEOUT_MS` (15 sn) içinde bağlantı kurulmazsa.
    - Olay işleyicisi şifrenin reddedildiğini bildirirse.
@@ -800,7 +797,7 @@ Olay işleyicisi (`mqttEventHandler`) yalnızca kısa işler yapar ve hiçbir za
 - Diğer durumlarda içerik `CommandMessage` yapısına kopyalanır ve `commandQueue` kuyruğuna beklemeden (0 tick) bırakılır.
 
 **`MQTT_EVENT_PUBLISHED`**
-- `msg_id` değeri `publishedQueue` kuyruğuna bırakılır.
+- `msg_id` değeri `acknowledgedQueue` kuyruğuna bırakılır.
 
 **`MQTT_EVENT_ERROR`**
 - Hata türü ve bağlantı dönüş kodu loglanır. Yanlış şifre, broker'ın döndürdüğü "not authorised" koduyla burada görünür. Bu durumda `std::atomic<bool> mqttAuthRejected` bayrağı kaldırılır; sunucu bulma görevi bu bayrağı görünce adayı atlar.
@@ -888,7 +885,7 @@ Bağlantı yokken oluşan alarm olayları kaybolursa sunucuda bitişi gelmeyen a
 - **Gönderme:** `mqttConnected` doğruysa sıradaki gönderilmemiş olay QoS 1 olarak yayın görevine verilir. Yayın görevinin bildirdiği mesaj kimliği kaydedilir. Olaylar tek tek gönderilir: bir olayın onayı gelmeden sıradaki gönderilmez. Aynı kanalın `end` olayı `start`'tan önce ulaşırsa sunucu `end`'i yok sayar ve alarm açık kalırdı.
 - **Onayın kimlikten önce gelmesi:** Broker onayı, yayın görevinin kimlik bildiriminden önce ana döngüye ulaşabilir. Bu durumda onay saklanır ve kimlik gelince eşleştirilir.
 - **Onay gelmezse:** Gönderilen olayın onayı 10 saniye (`ALARM_ACK_TIMEOUT_MS`) içinde gelmezse olay yeniden gönderilir.
-- **Silme:** `publishedQueue` kuyruğundan aynı mesaj kimliği gelince, yani broker QoS 1 onayını (PUBACK) gönderince olay silinir.
+- **Silme:** `acknowledgedQueue` kuyruğundan aynı mesaj kimliği gelince, yani broker QoS 1 onayını (PUBACK) gönderince olay silinir.
 - **Bağlantı onaydan önce koparsa:** Olay "gönderilmemiş" sayılır ve yeniden bağlanınca tekrar gönderilir. Sunucu tekrarlanan olayları zararsız işler (bölüm 2.3).
 - **Kuyruk dolarsa:** En eski olay atılır ve log yazılır. 16 olay, art arda 8 alarm başlayıp biten bir kopukluk demektir; bu projede beklenmez.
 
@@ -956,6 +953,14 @@ Kalıcı ayarlardan kalibrasyon okunursa cihaz açılışta kalibrasyon yapmaz, 
 ## 14. Derleme hedefleri ve ayarlar
 
 ### 14.1 `platformio.ini` değişiklikleri
+
+**Bugünkü hâli:** Bu bölümdeki örnek tasarım sırasındaki öneridir. Uygulamada `-U` ile bayrak kaldırma kullanılmadı; ortak ayarlar `[device_common]` bölümünde duruyor ve her hedef kendi seçeneklerini yazıyor (`MIMARI-INCELEME.md`, bölüm 5.16). Bugünkü hedefler:
+- `device_real_sensors`: asıl uygulama, üç gerçek sensörle.
+- `device`, `device_mock_imbalance`, `device_mock_overload`, `device_mock_sensor_fault`: sahte sensörlerle, hazır senaryolar.
+- Donanım testleri: `fan_current_test`, `mpu_test`, `fan_vibration_test`, `pwm_sampling_test`, `pt100_test`, `pt100_noise_test`, `endurance_test`.
+- Bilgisayarda çalışan testler: `native`, `native_app`.
+
+Aşağıdaki örnekteki `device_fan_acs712` hedefi kaldırıldı. `SOURCE_ADS1115` ve `SOURCE_PT100_ADS1115` seçenekleri tanımlı, ama kodları yazılmadı; seçilirlerse derleme `#error` ile durur.
 
 **Önce ortak ayarların yeri değişir.** Bugün ESP32'ye özgü ortak ayarlar (`platform`, `board`, `framework`, `monitor_*`, `upload_speed`, `extra_scripts`, `build_flags`) `[env]` bölümünde. PlatformIO bu bölümü **bütün** hedeflere uygular. Bölüm 17.1'deki bilgisayarda çalışan `native` hedefi de bu ayarları devralır ve ESP32 kartı ile Arduino çatısı istendiği için açılamaz. Bu yüzden:
 
@@ -1188,7 +1193,7 @@ Bu hedefin çalışabilmesi için bölüm 14.1'deki `[esp32_common]` düzenlemes
 
 Testler (`test/test_device_logic/test_main.cpp`):
 - **Eşik dedektörü:** 2 aşım alarm başlatmaz, 3 aşım başlatır; eşiğe eşit değer aşım sayılmaz; araya giren tek normal ölçüm sayacı sıfırlar; alarm sürerken 3 normal ölçüm alarmı bitirir; `reset` sonrası durum temizdir.
-- **Kalibrasyon hesabı:** bilinen 10 değerden ortalama, nüfus standart sapması ve eşik; en küçük pay kuralı (karar 9 kabul edilirse).
+- **Kalibrasyon hesabı:** bilinen 10 değerden ortalama, nüfus standart sapması ve eşik; en küçük pay kuralı (karar 9).
 - **Cihaz durumu:** dört durumun öncelik sırası.
 - **Komut kuralları:** sunucudaki `ApiTests.Command_Invalid_Returns400_AndNothingIsPublished` testindeki 12 geçersiz istek ve 3 geçerli istek aynen.
 - **Cihaz kimliği:** `TopicTests` içindeki geçerli ve geçersiz kimlik örnekleri aynen.
@@ -1196,9 +1201,13 @@ Testler (`test/test_device_logic/test_main.cpp`):
 - **HTTP Date ayrıştırıcısı:** `Sun, 20 Dec 2026 19:06:23 GMT` metninin doğru epoch saniyesine çevrilmesi; artık yıl (29 Şubat 2028) ve yıl sonu; bozuk biçimlerin (`GMT` eksik, ay adı yanlış, boş metin) reddedilmesi.
 - **Halka dizi:** sırayla ekleme ve alma; dolunca en eskinin atılması ve atılan sayısının artması; boşken almanın başarısız olması.
 
+**Asıl uygulamanın testleri:** `native_app` hedefi gerçek `device_app.cpp` dosyasını ve sensör kaynaklarını sahte donanımla çalıştırır (`test/test_device_app/`). Sensörün açılışta takılı olmaması, çalışırken kopması, bağlantının ölçüm beklenirken kurulması ve onayı gelmeyen alarmın yeniden gönderilmesi gibi durumları kart olmadan dener. İki hedefte toplam 63 test vardır.
+
 **Ön koşul:** `native` hedefi bilgisayarda bir C++ derleyicisi (Windows'ta MinGW-w64 `g++`) ister. Testler 24 Aralık 2026'da MSYS2 içindeki MinGW-w64 ile çalıştırıldı.
 
 ### 17.2 Uçtan uca denemeler
+
+**Not:** UD denemeleri tasarım sırasında, sahte sensörlü yazılım için yazıldı. Gerçek sensörlerle yapılan denemeler ve sonuçları `UCTAN-UCA-DOGRULAMA.md` belgesindedir.
 
 **Ön koşullar:** Bunlar demo gününün de hazırlık listesidir.
 
@@ -1212,7 +1221,7 @@ Testler (`test/test_device_logic/test_main.cpp`):
    mosquitto -c mosquitto/config/mosquitto.local.conf -v
    ```
    - Windows'un Mosquitto servisi kullanıcı tarafından durduruldu.
-   - `mosquitto.local.conf` dosyası henüz denenmedi. Klasör yolundaki "ı" harfi yüzünden şifre dosyası açılamazsa, şifre dosyası ASCII yollu bir klasöre kopyalanır ve ayardaki yol değiştirilir.
+   - `mosquitto.local.conf` dosyası 24 Aralık 2026'da gerçek kartla kullanıldı.
 3. **Güvenlik duvarı kuralları var.** 20 Aralık 2026'da denetlendi: 1883 portu için kural yok. Windows, ESP32'nin ağını büyük ihtimalle "Ortak" ağ sayar. Bu yüzden kurallar bütün profillerde geçerli olmalı. Kurallar yalnızca ESP32'nin alt ağından (192.168.4.0/24) gelen bağlantılara izin verir; böylece bilgisayar bir kafenin ağına bağlandığında bu portlar oraya açılmaz. Yönetici olarak açılmış PowerShell'de, iki ayrı satır:
    ```
    New-NetFirewallRule -DisplayName "IoT26 MQTT 1883" -Direction Inbound -Protocol TCP -LocalPort 1883 -RemoteAddress 192.168.4.0/24 -Action Allow -Profile Any
@@ -1295,7 +1304,7 @@ Her denemede "sunucuda beklenen" maddeleri panelden, `GET /api/devices/esp32-01/
 - Cihazda beklenen: Her biri sebebiyle reddedilir; PWM değişmez.
 
 **UD-12 · Bugünkü donanımla karışık çalışma**
-- Hedef: `device_fan_acs712`. Gerçek fan ve gerçek akım; titreşim ve sıcaklık sahte. `CURRENT_SENSOR_POLARITY = -1`, çünkü bağlantı ters.
+- Hedef: tasarımdaki `device_fan_acs712` (kaldırıldı; gerçek sensörlerle yapılan denemeler `device_real_sensors` ile yapılır). Gerçek fan ve gerçek akım; titreşim ve sıcaklık sahte. `CURRENT_SENSOR_POLARITY = -1`, çünkü bağlantı ters.
 - Cihazda beklenen: Açılışta sıfır noktası 2300-2700 mV arasında. Fan %60'ta dönerken akım artı ve sıfırdan belirgin büyük.
 - Sunucuda beklenen: Hiçbir telemetri reddedilmez. PWM değişince grafikteki akım değişir. Fan durdurulunca (PWM 0) akım 0 görünür, eksi değer görünmez.
 
@@ -1336,6 +1345,8 @@ Her denemede "sunucuda beklenen" maddeleri panelden, `GET /api/devices/esp32-01/
 
 ## 18. Uygulama aşamaları
 
+**Durum:** Aşama 1-6 uygulandı. Aşama 6'daki ADS1115 kaynağı yazılmadı; yerine INA219 planlandı (karar 14).
+
 Her aşamanın sonunda derleme `-Wall` ile uyarısız olmalı. Mevcut iki test hedefi de derlenmeye devam etmeli. Karta yükleme ve seri ekran denemesi ayrıca yapılır.
 
 **Aşama 1 · İskelet ve bağlantı**
@@ -1371,9 +1382,10 @@ Her aşamanın sonunda derleme `-Wall` ile uyarısız olmalı. Mevcut iki test h
 
 **Aşama 6 · Gerçek sensörler**
 - İçerik: Parçalar geldikçe:
-  - `AdcCurrentSource` ve `device_fan_acs712` hedefi (bugün kullanılabilir).
-  - `MpuVibrationSource` (MPU-6050 bağlantısı çözülünce).
-  - `Ads1115CurrentSource`, `Max31865TemperatureSource`.
+  - `AdcCurrentSource`: yazıldı.
+  - `MpuVibrationSource`: yazıldı.
+  - `Max31865TemperatureSource`: yazıldı.
+  - `Ads1115CurrentSource`: yazılmadı; yerine INA219 planlandı (karar 14).
 - Kabul: Her sensör için UD-12 benzeri bir deneme: telemetri reddedilmez, değerler fiziksel olarak anlamlıdır. UD-03 ve UD-04 gerçek sensörlerle yapılamaz; onların yerine fanı elle dengesizleştirmek ya da yük bindirmek gibi fiziksel denemeler o aşamada ayrıca tasarlanır.
 
 
@@ -1457,7 +1469,7 @@ Sözleşmede bir değerin "geçersiz" olduğunu söylemenin yolu yok: `vib_rms_g
 **Karar 9 · Eşikte en küçük pay**
 
 Gerçek sensörlerde 10 pencerenin standart sapması çok küçük çıkabilir. Bu durumda eşik ortalamaya çok yakın olur ve sık uyarı ya da alarm üretir. Simülatörde bu kural yok.
-- Önerilen: `CALIBRATION_MINIMUM_MARGIN_VIBRATION_G` ve `CALIBRATION_MINIMUM_MARGIN_CURRENT_MA` ayarları eklenir. Sahte hedeflerde 0 olur, böylece simülatörle aynı eşikler çıkar. Gerçek sensörlü hedeflerde değer aşama 6'daki ölçümlere göre belirlenir.
+- Önerilen: `CALIBRATION_MINIMUM_MARGIN_VIBRATION_G` (uygulamada ortalamaya oranla verilen `CALIBRATION_MINIMUM_MARGIN_VIBRATION_RATIO`) ve `CALIBRATION_MINIMUM_MARGIN_CURRENT_MA` ayarları eklenir. Sahte hedeflerde 0 olur, böylece simülatörle aynı eşikler çıkar. Gerçek sensörlü hedeflerde değer aşama 6'daki ölçümlere göre belirlenir.
 - Diğer seçenek: Kural eklenmez, simülatörle her zaman aynı kalınır.
 - **Karar verildi (2026-12-21):** Önerilen seçenek. Değerler `device_config.h` dosyasında:
   - Titreşim payı ortalamanın %10'u (`CALIBRATION_MINIMUM_MARGIN_VIBRATION_RATIO`, 23 Aralık 2026'da değişti; önce 0'dı). Sebep: 21 ve 23 Aralık'taki iki uzun testte 30 dakikada 20'şer yanlış alarm çıktı. Üç uzun testin verisinde kalibrasyon 60 farklı anda başlatılıp hesaplandı; %10 payla hiçbirinde yanlış alarm çıkmadı. Kalibrasyonu 120 saniyeye uzatmak tek başına yetmedi. Sınırı: %70 ile %100 arasındaki titreşim farkı montaja bağlıdır; fark %10'a yakınsa anomali kaçabilir.
@@ -1472,6 +1484,7 @@ Gerçek sensörlerde 10 pencerenin standart sapması çok küçük çıkabilir. 
 **Karar 11 · LED'ler**
 - Önerilen: Kart üstü LED (GPIO23) cihaz durumunu, harici LED (GPIO4) takılıysa bağlantı durumunu gösterir (bölüm 10). Harici LED'in takılı olup olmadığı proje ekibine sorulur; takılıysa `pins.h` dosyasına `PIN_LINK_LED = 4` eklenir.
 - Diğer seçenek: Yalnızca kart üstü LED kullanılır ve bağlantı durumu seri ekranda izlenir.
+- **Uygulamada:** Yalnız kart üstü LED kullanılıyor; harici LED kodda kapalı (`LINK_LED_INSTALLED` 0).
 
 **Karar 12 · Açılışta fanın gücü**
 - Önerilen: Kalıcı ayarlardaki son PWM, yoksa 60 (simülatörle aynı).
@@ -1483,20 +1496,26 @@ QoS 1 ile gelen bir komut, bağlantı sorunu olduğunda iki kez gelebilir. `set_
 - Önerilen: Son 8 komut kimliği tutulur ve tekrar eden kimlik uygulanmaz.
 - Diğer seçenek: Tekrar denetimi yapılmaz.
 
+**Karar 14 · Akım ölçümünün kesin çözümü (24 Aralık 2026)**
+- Sorun: ACS712'nin 30 A sürümüyle fanın 0,1-0,25 A'lik akımı ölçülüyor; 160 mA, çıkış geriliminde yalnız 10,6 mV fark eder. ESP32 ADC'si 2500 mV civarında doğru ölçtüğü aralığın sınırında çalışıyor. RST'den sonra akım okumasının yaklaşık 50 mA kaydığı görüldü (`UCTAN-UCA-DOGRULAMA.md`, bölüm 4).
+- Reddedilen yol: Fan her durduğunda sıfır noktasını yeniden ölçmek. Sıfır noktası çalışırken değişirse ölçümde anlaşılmaz sıçramalar olur.
+- Karar: Kesin çözüm INA219 modülüdür. Akımı kendisi ölçer ve I2C ile sayı olarak gönderir. Kodu henüz yazılmadı.
+- O zamana kadar: Kart her açıldığında ya da RST'den sonra fan %60'ta 15 saniye döndürülür ve panelden yeniden kalibrasyon yapılır. Kod değişmez.
+
 
 ## 20. Doğrulanmamış bilgiler
 
 Bu bilgiler tasarımda kullanıldı ama kaynağından ya da kartta doğrulanmadı. İlgili aşamada denetlenmeli:
 
-- **Adafruit MAX31865 `readRTD` süresi:** Her okumada yaklaşık 75 ms beklediği bilgisi kütüphanenin kaynak koduna dair hatırlanan bilgidir. Aşama 6'da kütüphanenin kaynağından denetlenir. Beklemiyorsa ayrı sıcaklık görevi gereksizdir ama zararsızdır. Kendi sürücümüzde (`src/max31865.*`) bir okuma kartta yaklaşık 86 ms sürdü (23 Aralık 2026). Kaynak bu sürücüyü kullandığı için ayrı görev gereklidir.
+- **Adafruit MAX31865 `readRTD` süresi:** Artık geçerli değil; kütüphane kullanılmadı. Kendi sürücümüzde bir okuma kartta yaklaşık 86 ms sürdü (23 Aralık 2026), bu yüzden ayrı sıcaklık görevi gereklidir.
 - **ArduinoJson 7'nin 64 bitlik tam sayı ayarı:** `ARDUINOJSON_USE_LONG_LONG` değerinin varsayılan olarak açık olup olmadığı. Bayrak her durumda eklenir; aşama 2'de `ts` değeri gözle denetlenir.
 - **ESP-IDF MQTT istemcisinin kendi kuyruğu:** Bu kuyruktaki mesajların belirli bir süreden (hatırlanan değer 30 saniye) sonra atıldığı bilgisi. Ayar dosyası (`mqtt_config.h`) çekirdekle birlikte gelen başlık dosyaları arasında bulunamadı. Bu tasarım istemcinin kuyruğuna güvenmez; alarm olayları kendi kuyruğumuzda (bölüm 12.6) tutulur.
 - **MPU-6050 okuma süresi:** 100 kHz'te yaklaşık 0,85 ms. Hesaptır, ölçülmedi. Aşama 6'da `sampler_task` içindeki geç uyanış sayacıyla görülür.
-- **`platformio.ini` içinde `-U` ile bayrak kaldırma:** PlatformIO'nun `extends` ile birlikte bu kullanımı beklendiği gibi işlediği doğrulanmadı (bölüm 14.1).
-- **ACS712 besleme gerilimi:** 5 V mu 3,3 V mu, bilinmiyor (bölüm 3). Sıfır noktası aralığı ve 66 mV/A sabiti buna bağlı.
+- **`platformio.ini` içinde `-U` ile bayrak kaldırma:** Kullanılmadı; her hedef seçeneklerini kendisi yazıyor (bölüm 14.1).
+- **ACS712 besleme gerilimi:** Doğrulandı: 5 V. Açılışta ölçülen sıfır noktası yaklaşık 2500 mV.
 - **Windows'un ESP32 ağına kendiliğinden yeniden bağlanması:** ESP32 yeniden başlayıp ağı yeniden yayınlayınca bilgisayarın kendiliğinden bağlanacağı ve başka bir bilinen ağı tercih etmeyeceği varsayıldı. UD-08'de denenir.
 - **Windows'un ağı "Ortak" sayması:** İnterneti olmayan yeni bir ağın "Ortak" sayılacağı varsayıldı. Güvenlik duvarı kuralları bütün profillerde geçerli olduğu için sonuç değişmez.
-- **İki Wi-Fi bağdaştırıcısının davranışı:** İkisinin aynı anda ESP32'ye bağlanıp bağlanmayacağı bilinmiyor. UD-17'de denenir.
+- **İki Wi-Fi bağdaştırıcısının davranışı:** Görüldü: ikisi aynı anda ESP32'ye bağlanabiliyor ve bağlantı birinden öbürüne geçebiliyor. 25 Aralık 2026'da bağdaştırıcılardan biri adres alamadı; olası sebep, diğerinin eski adresi tutmasıydı (doğrulanmadı). Demoda biri devre dışı bırakılır.
 - **ESP32'nin DHCP sunucusunun aynı cihaza aynı adresi yeniden vermesi:** Beklenir ama varsayılmaz; tasarım adres değişse de çalışır. Kalıcı ayardaki adres yalnızca ilk deneme sırasını belirler.
 - **`WiFiClient::connect(ip, port, timeout)`:** Süre sınırı alan bu biçimin Arduino çekirdeği 2.0.17'de var olduğu ve süre sınırını milisaniye olarak aldığı varsayıldı. Aşama 1'de derlenerek denetlenir; yoksa süre sınırı ESP-IDF soket işlevleriyle uygulanır.
 - **`HTTPClient` ile `Date` başlığının okunması:** `collectHeaders` ile istenen başlığın `header("Date")` ile okunabildiği varsayıldı. Aşama 1'de seri ekrana yazılarak denetlenir.
@@ -1524,10 +1543,10 @@ Cihaz yazılımından bağımsız, sunucu deposunda yapılacak işler. Demodan �
 - Denetim: Chrome yalnızca `localhost` çözülebilecek biçimde açıldı. Hiçbir istek başarısız olmadı, hata yok, 3 grafik oluştu, cihaz listesi ve alarmlar doldu.
 
 **Sunucunun ağa açık dinlemesi (kod değişikliği gerekmez)**
-- Bölüm 17.2'deki komutla yapılır: `dotnet run --project src/Iot26.Server -- --urls http://0.0.0.0:8080`.
+- Bölüm 17.2'deki komutla yapılır: `dotnet run --project src/Iot26.Server -- --urls http://0.0.0.0:8080`. Depo kökündeki `baslat.bat` sunucuyu bu adresle açar.
 - İsteğe bağlı kolaylık: `launchSettings.json` dosyasına ikinci bir profil eklenir (örneğin "Iot26.Server (ağa açık)") ve `dotnet run --launch-profile` ile seçilir. Varsayılan profil `localhost` olarak kalır; böylece sunucu, istenmedikçe başka ağlara açılmaz.
 
-**Sunucu README'sinin güncellenmesi**
-- "ESP32'nin bağlanacağı bilgiler" bölümü erişim noktası düzenine göre yeniden yazılır: ESP32'nin ağına bağlanma, güvenlik duvarı kuralları, sunucunun ağa açık başlatılması.
+**Sunucu README'sinin güncellenmesi: YAPILDI (25 Aralık 2026)**
+- Kök `README.md` bölüm 6 erişim noktası düzenine göre yeniden yazıldı: ESP32'nin ağına bağlanma, güvenlik duvarı kuralları, sunucunun ağa açık başlatılması.
 
 **İlgili açık sunucu hataları:** Bölüm 2.4'teki iki hata, erişim noktası düzeninde daha sık görülür, çünkü ESP32 ya da bilgisayar ağdan ayrıldığında sunucu da broker'dan değil, cihazdan haber alamaz. Düzeltilip düzeltilmeyeceği `../review/13-ACIK-KONULAR.md` içindeki karara bağlıdır.

@@ -38,7 +38,7 @@ Hata simülasyonu (arızanın canlandırılması) bu belgenin konusu değil. Bel
 ## 2. Her denemede başlatma sırası
 
 1. **Donanım:**
-   - Fan, akım sensörü (VCC 5 V) ve MPU (VCC 3V3) bağlı, bütün GND'ler ortak.
+   - Bütün parçalar `README.md` bölüm 1'deki şemaya göre bağlı. Sensör modüllerinin GND'si doğrudan ESP32'ye gider; fanın akımı bir modülün GND kablosundan geçmemeli.
    - Kart USB-TTL'den besleniyor, fan adaptörü takılı.
    - Kanatta bant yok, düzenek masaya sabit.
 2. **1. pencere, Mosquitto** (depo kök klasörü):
@@ -56,6 +56,7 @@ Hata simülasyonu (arızanın canlandırılması) bu belgenin konusu değil. Bel
 5. **3. pencere, seri ekran:** `pio device monitor`, ardından karttaki **RST**.
 6. **Bilgisayarı ESP32'nin ağına bağlayın:** Wi-Fi listesinden **IoT26-esp32-01**. Şifre `secrets.h` içindeki `AP_PASSWORD`. "Otomatik olarak bağlan" işaretli olsun. Bu ağda internet yoktur; panel internetsiz çalışır.
 7. **Panel:** http://localhost:8080/?device=esp32-01
+8. **Yeniden kalibrasyon:** Kart her açıldığında ya da RST'den sonra fan %60'ta 15 saniye dönsün, sonra panelden **Kalibre Et**. RST'den sonra akım okumasının yaklaşık 50 mA kaydığı görüldü (bölüm 4).
 
 ---
 
