@@ -83,7 +83,7 @@ Asıl uygulama (`device_real_sensors`) bütün parçaları birlikte kullanır. T
 - **Akım neden GPIO34:** GPIO34, Wi-Fi açıkken de okunabilen ADC1 birimine bağlıdır. ADC2 pinleri Wi-Fi açıkken okunamaz. GPIO34 yalnız giriş olabilir ve iç direnci yoktur; OUT bağlı değilken pin boşta kalır ve rastgele değer okur.
 - **ACS712'nin IP uçları ters bağlıdır.** Akım eksi ölçülür; yazılım -1 ile çarparak düzeltir (`CURRENT_SENSOR_POLARITY`). Uçlar düzeltilirse bu değer +1 yapılır.
 - **MAX31865'in referans direnci 430 ohm'dur** (direncin üstünde 431 yazar). Değer `device_config.h` içindeki `MAX31865_RREF_OHM` sabitindedir.
-- **Planlanan değişiklik:** Akım, ESP32'nin ADC'si yerine INA219 modülüyle ölçülecek. INA219 akımı kendisi ölçer ve I2C hattından (GPIO21/22) sayı olarak gönderir. Kodu henüz yazılmadı. O zamana kadar kart her açıldığında ya da RST'den sonra fan %60'ta 15 saniye döndürülür ve panelden yeniden kalibrasyon yapılır, çünkü RST'den sonra akım okumasının yaklaşık 50 mA kaydığı görüldü (`UCTAN-UCA-DOGRULAMA.md`, bölüm 4).
+- **Akım ölçümünün sınırı:** ACS712'nin 30 A sürümü ve ESP32'nin kendi ADC'si kullanılır. Fanın 0,1-0,25 A'lik akımı ölçme aralığının küçük bir kısmıdır ve ADC 2500 mV civarında doğru ölçtüğü aralığın sınırında çalışır. 24 Aralık 2026'da RST'den sonra akım okumasının yaklaşık 50 mA kaydığı görüldü (`UCTAN-UCA-DOGRULAMA.md`, bölüm 4). Bu, bilinen bir sınır olarak kabul edildi.
 
 ---
 
@@ -131,7 +131,7 @@ Sensör farklı bir yere bağlıysa test bunu akımın işaretinden anlar ve yaz
 
 **GPIO34'e 3,3 V'tan yüksek gerilim gelmemeli.** ACS712 5 V ile beslendiğinde akım yokken OUT ucunda yaklaşık 2,5 V olur. Her 1 A akım bu gerilimi 66 mV değiştirir. OUT'un 3,3 V'u geçmesi için yaklaşık 12 A akım gerekir. Küçük bir fan bu kadar akım çekmez. ADC yine de bir ölçümde en büyük değeri (4095) okursa test bunu KALDI olarak yazar. Bu durumda OUT bağlantısını ayırıp gerilimi multimetreyle ölçün.
 
-**Ölçüm, ESP32 ADC'sinin en az doğru bölgesinde yapılıyor.** Espressif, ESP32 ADC'si için 11 dB zayıflatmada doğru ölçüm aralığını yaklaşık 150-2450 mV olarak veriyor. ACS712'nin sıfır noktası olan 2500 mV bu aralığın tam üst sınırında. Bu yüzden okumada gürültü ve kayma beklenir. Testin 1. ve 2. adımı bunun büyüklüğünü ölçer. Kesin çözüm olarak INA219 planlandı (bölüm 1).
+**Ölçüm, ESP32 ADC'sinin en az doğru bölgesinde yapılıyor.** Espressif, ESP32 ADC'si için 11 dB zayıflatmada doğru ölçüm aralığını yaklaşık 150-2450 mV olarak veriyor. ACS712'nin sıfır noktası olan 2500 mV bu aralığın tam üst sınırında. Bu yüzden okumada gürültü ve kayma beklenir. Testin 1. ve 2. adımı bunun büyüklüğünü ölçer.
 
 **GPIO34'ün iç direnci yok.** Bu pin yalnız giriş olabilir ve içinde pull-up ya da pull-down direnci yoktur. OUT bağlı değilken pin boşta kalır ve rastgele değer okur. Test bu durumda sıfır noktası ya da gürültü denetiminde hata verir.
 
@@ -265,7 +265,7 @@ Fan ileri ve geri yönde dönerken akım eşiği aşarsa test şu iki nottan bir
 
 **Akım eksi çıkıyor.** ACS712'nin IP+ ve IP- uçları ters bağlıdır. Bölüm 5'e bakın.
 
-**Gürültü 50 mA'dan büyük.** ESP32 ADC'si bu gerilimde gürültülüdür (bölüm 2). Kabloları kısaltın, ACS712'nin GND'sini doğrudan ESP32 GND'sine bağlayın. Gürültü yine yüksekse INA219'a geçilene kadar bu durum kabul edilir; test eşiği gürültüye göre kendisi yükseltir.
+**Gürültü 50 mA'dan büyük.** ESP32 ADC'si bu gerilimde gürültülüdür (bölüm 2). Kabloları kısaltın, ACS712'nin GND'sini doğrudan ESP32 GND'sine bağlayın. Gürültü yine yüksekse bu durum kabul edilir; test eşiği gürültüye göre kendisi yükseltir.
 
 ---
 
@@ -318,6 +318,5 @@ Fan ileri ve geri yönde dönerken akım eşiği aşarsa test şu iki nottan bir
 
 ## 8. Yapılmayanlar
 
-- **INA219:** Planlandı, kodu yazılmadı (bölüm 1).
 - **Harici bağlantı LED'i (GPIO4):** Kodda kapalı (`LINK_LED_INSTALLED` 0). Bağlantının durumu seri ekrandaki durum satırından izlenir.
 - **Seri menü:** Yok. Testler kart açılınca kendiliğinden başlar.

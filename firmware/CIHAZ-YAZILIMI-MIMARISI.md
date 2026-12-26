@@ -127,9 +127,8 @@ Pinler `include/pins.h` dosyasındadır ve bu tasarım hiçbir pini değiştirme
 - Durum: Bağlı ve kartta denendi. Modül MPU-6050 diye satılmış, çipin kimliği 0x70, yani MPU-6500. Yazılım ayarları kimliğe göre yapar (`MPU-TESTI.md`).
 - Sürücü: `src/mpu6050_raw.*` (kütüphanesiz, klon çiplerle de çalışır), `src/vibration.*`, `src/i2c_util.*`.
 
-**Akım ölçümünün değiştirilmesi (plan)**
-- İlk plan, ACS712'nin çıkışını ESP32 ADC'si yerine ADS1115 ile okumaktı (I2C, adres 0x48). 24 Aralık 2026'daki kart denemelerinden sonra bunun yerine INA219 seçildi (karar 14): modül akımı kendisi ölçer ve I2C ile sayı olarak gönderir; ESP32'nin ADC'si ve 30 A'lik ACS712 aradan çıkar.
-- Durum: Kodu yazılmadı. O zamana kadar kart her açıldığında ya da RST'den sonra yeniden kalibrasyon yapılır.
+**ADS1115 ADC**
+- Tasarımda ACS712'nin çıkışını ESP32 ADC'si yerine ADS1115 ile okumak düşünülmüştü. Kullanılmadı; akım ESP32'nin kendi ADC'siyle ölçülür. Bu ölçümün sınırları bölüm 8.2'de ve `README.md` bölüm 1'de.
 
 **MAX31865 ve PT100 sıcaklık sensörü (SPI: SCK 18, MISO 19, MOSI 13, CS 5)**
 - Durum: Bağlı ve kartta denendi (23 Aralık 2026). `pt100_test` 7 denetimden geçti, uyarı vermedi. Kopuk uç denemesi ve termometreyle karşılaştırma yapılmadı. `device_real_sensors` hedefi sıcaklığı bu sensörden okur; 24 Aralık 2026'da kartta denendi. Ayrıntı `PT100-TESTI.md` belgesinde.
@@ -522,7 +521,7 @@ Eksi akım ve ADC'nin aralık sonu uyarıları seri ekrana açılış başına b
   - **Akım:** Yalnız açılıştaki sıfır noktası 2300-2700 mV dışındaysa, fan durdurulunca sıfır yeniden ölçülür. Geçerli bir sıfır noktası çalışırken değişmez.
 - **Ek denetim:** Akım penceresinde beklenen örneklerin (500 × 2) %90'ından azı alınabildiyse değer `ReadError` olur.
 
-**`Max31865TemperatureSource`:** Tasarımda Adafruit kütüphanesiyle yazılması öngörülmüştü; kendi sürücümüzle yazıldı (aşağıdaki uygulama notu). `Ads1115CurrentSource` yazılmadı; akım için INA219 planlandı (karar 14).
+**`Max31865TemperatureSource`:** Tasarımda Adafruit kütüphanesiyle yazılması öngörülmüştü; kendi sürücümüzle yazıldı (aşağıdaki uygulama notu). `Ads1115CurrentSource` yazılmadı.
 
 **Uygulama notu (23 Aralık 2026):** `Max31865TemperatureSource` yazıldı. Yukarıdaki tariften ayrıldığı yerler:
 - Adafruit kütüphanesi yerine kartta denenen kendi sürücümüz (`src/max31865.*`) kullanılır.
@@ -1345,7 +1344,7 @@ Her denemede "sunucuda beklenen" maddeleri panelden, `GET /api/devices/esp32-01/
 
 ## 18. Uygulama aşamaları
 
-**Durum:** Aşama 1-6 uygulandı. Aşama 6'daki ADS1115 kaynağı yazılmadı; yerine INA219 planlandı (karar 14).
+**Durum:** Aşama 1-6 uygulandı. Aşama 6'daki ADS1115 kaynağı yazılmadı; akım ESP32'nin ADC'siyle ölçülür.
 
 Her aşamanın sonunda derleme `-Wall` ile uyarısız olmalı. Mevcut iki test hedefi de derlenmeye devam etmeli. Karta yükleme ve seri ekran denemesi ayrıca yapılır.
 
@@ -1385,7 +1384,7 @@ Her aşamanın sonunda derleme `-Wall` ile uyarısız olmalı. Mevcut iki test h
   - `AdcCurrentSource`: yazıldı.
   - `MpuVibrationSource`: yazıldı.
   - `Max31865TemperatureSource`: yazıldı.
-  - `Ads1115CurrentSource`: yazılmadı; yerine INA219 planlandı (karar 14).
+  - `Ads1115CurrentSource`: yazılmadı.
 - Kabul: Her sensör için UD-12 benzeri bir deneme: telemetri reddedilmez, değerler fiziksel olarak anlamlıdır. UD-03 ve UD-04 gerçek sensörlerle yapılamaz; onların yerine fanı elle dengesizleştirmek ya da yük bindirmek gibi fiziksel denemeler o aşamada ayrıca tasarlanır.
 
 
@@ -1495,12 +1494,6 @@ Gerçek sensörlerde 10 pencerenin standart sapması çok küçük çıkabilir. 
 QoS 1 ile gelen bir komut, bağlantı sorunu olduğunda iki kez gelebilir. `set_pwm` ve `set_threshold` iki kez uygulanırsa sonuç değişmez. `calibrate` iki kez uygulanırsa kalibrasyon baştan başlar.
 - Önerilen: Son 8 komut kimliği tutulur ve tekrar eden kimlik uygulanmaz.
 - Diğer seçenek: Tekrar denetimi yapılmaz.
-
-**Karar 14 · Akım ölçümünün kesin çözümü (24 Aralık 2026)**
-- Sorun: ACS712'nin 30 A sürümüyle fanın 0,1-0,25 A'lik akımı ölçülüyor; 160 mA, çıkış geriliminde yalnız 10,6 mV fark eder. ESP32 ADC'si 2500 mV civarında doğru ölçtüğü aralığın sınırında çalışıyor. RST'den sonra akım okumasının yaklaşık 50 mA kaydığı görüldü (`UCTAN-UCA-DOGRULAMA.md`, bölüm 4).
-- Reddedilen yol: Fan her durduğunda sıfır noktasını yeniden ölçmek. Sıfır noktası çalışırken değişirse ölçümde anlaşılmaz sıçramalar olur.
-- Karar: Kesin çözüm INA219 modülüdür. Akımı kendisi ölçer ve I2C ile sayı olarak gönderir. Kodu henüz yazılmadı.
-- O zamana kadar: Kart her açıldığında ya da RST'den sonra fan %60'ta 15 saniye döndürülür ve panelden yeniden kalibrasyon yapılır. Kod değişmez.
 
 
 ## 20. Doğrulanmamış bilgiler

@@ -56,7 +56,6 @@ Hata simülasyonu (arızanın canlandırılması) bu belgenin konusu değil. Bel
 5. **3. pencere, seri ekran:** `pio device monitor`, ardından karttaki **RST**.
 6. **Bilgisayarı ESP32'nin ağına bağlayın:** Wi-Fi listesinden **IoT26-esp32-01**. Şifre `secrets.h` içindeki `AP_PASSWORD`. "Otomatik olarak bağlan" işaretli olsun. Bu ağda internet yoktur; panel internetsiz çalışır.
 7. **Panel:** http://localhost:8080/?device=esp32-01
-8. **Yeniden kalibrasyon:** Kart her açıldığında ya da RST'den sonra fan %60'ta 15 saniye dönsün, sonra panelden **Kalibre Et**. RST'den sonra akım okumasının yaklaşık 50 mA kaydığı görüldü (bölüm 4).
 
 ---
 
@@ -322,7 +321,7 @@ Sonuçlar:
 Ek olarak görülen:
 - **Anlamsız alarmlar (3. deneme):** 12 yeni kaydın 6'sı anlamsızdı. İki tanesi RST'den sonra oluşan 0,0 ve 0,1 saniyelik "Çevrimdışı" kaydıydı; Mosquitto eski bağlantının koptuğunu ancak kart geri gelince fark ediyor. Üç tanesi 0,4 ile 3,5 saniye arasındaki "Çevrimdışı" kaydıydı; bilgisayarın iki Wi-Fi kartı da ESP32'nin ağına bağlandığı için bağlantı birinden öbürüne geçti. Biri yukarıdaki çift gönderilen alarmdı. Çevrimdışı olmak bundan sonra alarm olarak kaydedilmiyor.
 - **Akım sensörü (3. deneme):** Elektrik kesintisinden sonra 11 saniye arızalı göründü, sonra düzeldi. Nedeni belirlenemedi; OUT kablosu o sırada takılı olmayabilir. Çalışırken çıkarma denemesi (F-04) 4. denemede yapıldı.
-- **Akımın kayması (4. deneme):** RST'den sonra akım yaklaşık 50 mA yüksek okundu (227 mA yerine 277 mA). Olası neden, açılışta ölçülen sıfır noktasının kayması; kanıtlanmadı. Bu yüzden her açılıştan sonra fan %60'ta 15 saniye döndürülüp yeniden kalibre edilir.
+- **Akımın kayması (4. deneme):** RST'den sonra akım yaklaşık 50 mA yüksek okundu (227 mA yerine 277 mA). Olası neden, açılışta ölçülen sıfır noktasının kayması; kanıtlanmadı. Bilinen sınır olarak kabul edildi.
 - **Yanlış cihaz (3. deneme):** Panelde `esp32-sim` seçiliyken gönderilen ilk 9 hız komutu karta ulaşmadı.
 - **%100 denemesi (F-02):** Fan 56 saniye %100'de çalıştı. Titreşim (en yüksek 0,3595 g) ve akım (en yüksek 246,5 mA) alarmları 3 saniyede başladı, %60'a dönünce 3-4 saniyede bitti.
 - **LED:** Fan dururken LED'in sensör arızası göstermesi, eksi akım sınırı 100 mA'e genişletilerek düzeltildi. 2. denemede geçersiz ölçüm çıkmadı, ama fan sonda yalnız yaklaşık 20 saniye kapalı kaldı.
