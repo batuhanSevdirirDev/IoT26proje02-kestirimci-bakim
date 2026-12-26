@@ -57,7 +57,7 @@ Kayıt: `logs/device-monitor-261223-184446.log`. Seri ekran 4. adımın sonunda 
 - **Tepki süresi:** Prob avuçta, toplam artışın yaklaşık üçte ikisine 16 saniyede ulaştı. Motor gövdesindeki süre ölçülmedi; probun yüzeye temasına göre değişir.
 - **Okuma süresi:** Bir ölçüm yaklaşık 86 ms sürüyor. İzleme satırlarının arası yaklaşık 1086 ms, bunun 1000 ms'si bekleme.
 
-**Karar (23 Aralık 2026):** Proje sahibi bu sonucu yeterli buldu. Oda sıcaklığı makul çıktı, prob elle tutulunca sıcaklık yükseldi, bırakılınca geri düştü.
+**Karar (23 Aralık 2026):** Proje ekibi bu sonucu yeterli buldu. Oda sıcaklığı makul çıktı, prob elle tutulunca sıcaklık yükseldi, bırakılınca geri düştü.
 
 **Yapılmayan denemeler:**
 - **Kopuk uç:** İzleme sırasında PT100'ün ucu sökülmedi; arıza satırı kartta görülmedi.

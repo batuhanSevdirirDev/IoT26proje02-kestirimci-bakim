@@ -10,7 +10,7 @@
   - Akımda alt sınır alarmı.
   - Bu belgedeki özet kapsamı.
   - Süren alarmda geçici özet.
-- **İlk tasarımla ilişkisi:** Proje sahibinin kararı: kod önce `CIHAZ-YAZILIMI-MIMARISI.md` belgesinin bugünkü hâline göre yazılır. Bu belgedeki değişiklikler, ilk tasarımla yapılan denemelerde bölüm 2'deki eksikler görülürse ya da proje sahibi karar verirse uygulanır.
+- **İlk tasarımla ilişkisi:** Proje ekibinin kararı: kod önce `CIHAZ-YAZILIMI-MIMARISI.md` belgesinin bugünkü hâline göre yazılır. Bu belgedeki değişiklikler, ilk tasarımla yapılan denemelerde bölüm 2'deki eksikler görülürse ya da proje ekibi karar verirse uygulanır.
 
 Belgede kod satır numarasıyla değil, dosya, işlev ve bölüm adıyla anılır. "İlk tasarım" ifadesi `CIHAZ-YAZILIMI-MIMARISI.md` belgesini kasteder.
 
@@ -21,7 +21,7 @@ Belgede kod satır numarasıyla değil, dosya, işlev ve bölüm adıyla anılı
 - Telemetriye, şartnamenin izin verdiği ek alanlar eklenir: o ölçümün karşılaştırıldığı eşikler, eşiği aşan kanallar ve alarmı süren kanallar. Panel bu alanlarla eşiği aşan noktaları sarı, alarm süresindeki noktaları kırmızı çizer ve eşik çizgisini her noktanın kendi eşiğinden basamaklı çizer.
 - Alarm mesajları, alarmı başlatan ve bitiren ölçümleri ve alarm süresinin özetini (en düşük, ortalama, en yüksek, ölçüm sayısı) taşır. Telemetri kaybolsa da alarmın sebebi ve seyri alarm kaydından okunur.
 - Cihaz her MQTT bağlantısında güncel alarm durumunu yeniden gönderir. Böylece cihaz alarm sürerken yeniden başlarsa sunucuda kapanmayan alarm kalmaz.
-- Telemetri QoS 0 kalır. Telemetri periyodu için öneri 1 saniyenin korunması; karar proje sahibinde.
+- Telemetri QoS 0 kalır. Telemetri periyodu için öneri 1 saniyenin korunması; karar proje ekibinde.
 - Bu değişikliklerin hiçbiri şartnamedeki MQTT sözleşmesini bozmaz; hepsi ek alandır. Şartname 3.1: "Ek alanlar gelirse yok say."
 
 Açık sorular bölüm 9'da.
@@ -77,7 +77,7 @@ Tartışmada ilk tasarımda ve bugünkü sunucuda aşağıdaki eksikler bulundu.
 
 ## 3. Tartışmanın sırası ve sonuçları
 
-Bu bölüm, proje sahibinin sorduğu soruları ve her birinin sonucunu sırasıyla kaydeder.
+Bu bölüm, proje ekibinin sorduğu soruları ve her birinin sonucunu sırasıyla kaydeder.
 
 **3.1 · Alarm için ayrı konu gerekli mi? Sunucu alarmı telemetriden çıkaramaz mı?**
 - Soru: Eşikler senkronlanırsa cihaz ve sunucu aynı alarmı bulur. Alarm konusu kaldırılır, sunucu alarm durumunu telemetriden oluşturur.
@@ -94,7 +94,7 @@ Bu bölüm, proje sahibinin sorduğu soruları ve her birinin sonucunu sırasıy
 - Sonuç: Bu tutarsızlık ilk tasarımda gerçekten oluşuyor. Sebepleri bölüm 2'deki Eksik 1, 2, 3 ve 4. Temel kural: her alarm kaydı, alarmın neden açıldığını kendisi göstermeli; grafiğin o anki görünümüne bağlı kalmamalı.
 
 **3.3 · Her telemetriye alarm alanı eklensin; alarm kuyruğu, başlangıç ve bitiş kaldırılsın; eşik zamana bağlı parçalı çizilsin; periyot 5 saniye olsun**
-- Proje sahibinin önerisi:
+- Proje ekibinin önerisi:
   - Her telemetri, o ölçümün alarmı tetikleyip tetiklemediğini söylesin.
   - Alarm gönderim kuyruğu ve başlangıç/bitiş olayları kaldırılsın; süre telemetrinin zaman damgalarından çıkar.
   - Eşiği aşan noktalar grafikte sarı işaretlensin; gürültü ile alarm başlangıcı ayrılsın.
@@ -106,14 +106,14 @@ Bu bölüm, proje sahibinin sorduğu soruları ve her birinin sonucunu sırasıy
   - **Parçalı eşik:** Kabul edildi, bir farkla: eşik kalibrasyon geçmişinden değil, her telemetrinin kendi taşıdığı eşikten çizilir (bölüm 5.1). Kalibrasyon geçmişinden çizilirse bağlanınca önce yeni `calib`, sonra eski telemetri gittiği için eski noktalar yanlış eşikle eşleşir.
   - **Alarm konusunun ve kuyruğunun kaldırılması:** Araştırmadan sonra önerilmedi (bölüm 4). Alarm konusu ve kuyruğu kalır.
   - **Alt ve üst sınır:** Açık soru (bölüm 9). Bugün yalnızca üst eşik var.
-  - **5 saniyelik periyot:** Öneri 1 saniyenin korunması. Karar proje sahibinde (bölüm 5.8).
+  - **5 saniyelik periyot:** Öneri 1 saniyenin korunması. Karar proje ekibinde (bölüm 5.8).
 
 **3.4 · Telemetri QoS 1'e geçsin mi?**
 - Soru: Alarm bilgisi telemetriye taşınınca telemetri de QoS 1 ile güvenceye alınsın.
 - Sonuç: Önerilmedi. Sebepler bölüm 4'te: endüstri standardı ölçüm verisi için QoS 0 kullanıyor; QoS 1 temiz oturumda kopan bağlantıdaki mesajı kendiliğinden yeniden göndermiyor; QoS 1 aynı mesajın iki kez gelmesine yol açıyor. Bağlantı kopunca kaybolan telemetri sorunu bölüm 5.9'daki açık soruyla ele alınabilir.
 
 **3.5 · Endüstride telemetri ve alarm nasıl kullanılıyor?**
-- Proje sahibinin isteği: Standartların bu konudaki uygulaması araştırılsın ve kanıta dayalı bir mimari kararı verilsin.
+- Proje ekibinin isteği: Standartların bu konudaki uygulaması araştırılsın ve kanıta dayalı bir mimari kararı verilsin.
 - Sonuç: Bölüm 4.
 
 **3.6 · Alarm gitti ama telemetri gitmedi; ya da veri sınırda göründüğü hâlde alarm oluştu. Bunlar nasıl ele alınacak?**
@@ -122,7 +122,7 @@ Bu bölüm, proje sahibinin sorduğu soruları ve her birinin sonucunu sırasıy
   - Veri sınırda, alarm var: Yuvarlama ve eşik çizgisi düzeltildikten sonra kalan farklar kuralın kendisinden gelir: alarm başlamadan önceki 2 ölçüm eşiğin üstündedir ama alarm yoktur (sarı); değer düştükten sonraki 2 ölçüm eşiğin altındadır ama alarm sürer (kırmızı), çünkü alarm 3 normal ölçümden sonra biter. Panel bunu açıklama satırında yazar (bölüm 6.1). Bunun dışındaki her fark yazılım hatasıdır ve sunucu tarafından loglanır (bölüm 6.4).
 
 **3.7 · Alarm kaydına en yüksek, en düşük ve ortalama eklensin**
-- Proje sahibinin önerisi: Bakım yapılırken alarmın ne kadar sürdüğü ve hangi seviyede seyrettiği görülsün.
+- Proje ekibinin önerisi: Bakım yapılırken alarmın ne kadar sürdüğü ve hangi seviyede seyrettiği görülsün.
 - Sonuç: Kabul edildi. Değerleri cihaz hesaplar, çünkü cihaz her ölçümü görür; sunucu eksik telemetriden hesaplarsa en yüksek değer tam kaybolan aralıkta olabilir (bölüm 5.4). Kapsam ve süren alarmın gösterimi açık soru (bölüm 9).
 
 
@@ -337,7 +337,7 @@ Değişiklikler uygulanmaya karar verilirse `CIHAZ-YAZILIMI-MIMARISI.md` içinde
 
 ## 8. Ne zaman uygulanır
 
-Proje sahibinin kararıyla kod önce ilk tasarıma göre yazılır. Sonra bölüm 2'deki eksiklerin denemeleri yapılır. Bir eksik görülür ve demo için önemli bulunursa ilgili değişiklik uygulanır.
+Proje ekibinin kararıyla kod önce ilk tasarıma göre yazılır. Sonra bölüm 2'deki eksiklerin denemeleri yapılır. Bir eksik görülür ve demo için önemli bulunursa ilgili değişiklik uygulanır.
 
 Değişiklikler birbirine bağlıdır. Birlikte uygulanması gerekenler:
 - Bölüm 5.1 (telemetri ek alanları) ile bölüm 6.1 ve 6.3 (panel).

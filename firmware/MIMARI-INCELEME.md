@@ -88,7 +88,7 @@ Her madde: tartışmadaki öneri ya da kritik, standardın ilgili kuralı, senar
   - S9'da sunucu cihazın karşılaştırdığı değeri görmez.
 - Karar: **Reddedildi.**
 
-**3.2 · Her telemetride alarm durumu ve eşik gitsin (proje sahibinin önerisi)**
+**3.2 · Her telemetride alarm durumu ve eşik gitsin (proje ekibinin önerisi)**
 - Standart:
   - Prometheus alarm durumunu ölçümlerin yanında zaman serisi olarak saklar.
   - OPC UA aynı durumu hem olay olarak hem de değer aboneliğiyle verir.
@@ -120,12 +120,12 @@ Her madde: tartışmadaki öneri ya da kritik, standardın ilgili kuralı, senar
   - 5 saniyeye geçmek için üç koşul gerekir: şartname sahibinin onayı, sunucuda `Monitor__OfflineAfterSeconds` en az 20 ve simülatörün de 5 saniyeye geçmesi.
   - Değişiklik derleme ayarıyla yapılabilecek biçimde tutulur.
 
-**3.6 · Eşik çizgisi zamana bağlı parçalı çizilsin (proje sahibinin önerisi)**
+**3.6 · Eşik çizgisi zamana bağlı parçalı çizilsin (proje ekibinin önerisi)**
 - Standart: OPC UA olay bildirimi, olay anındaki değerleri taşır. Sparkplug'da ölçümün zaman damgası ölçüm anıdır.
 - Senaryolar: S7'de kalibrasyon geçmişinden çizilen çizgi yanlış olur, çünkü bağlanınca önce yeni kalibrasyon, sonra eski telemetri gider.
 - Karar: **Kabul edildi, bir farkla:** çizgi her telemetri kaydının kendi eşiğinden çizilir.
 
-**3.7 · Alarm kaydında en düşük, ortalama ve en yüksek değer olsun (proje sahibinin önerisi)**
+**3.7 · Alarm kaydında en düşük, ortalama ve en yüksek değer olsun (proje ekibinin önerisi)**
 - Standart: Ignition alarm kaydı olayın değerini ve zamanını saklar. Özet değerler bakım için yaygın bir eklemedir. Bu ifade belgeyi yazanın çıkarımıdır; standartta bir kural bulunamadı.
 - Senaryolar: S1 ve S6'da sunucu eksik telemetriden yanlış özet çıkarır; cihaz ise her ölçümü görür.
 - Karar: **Kabul edildi; özeti cihaz hesaplar.**

@@ -27,7 +27,7 @@ Belgede kod satır numarasıyla değil, dosya ve işlev adıyla anılır.
    - Sunucunun gelen mesajı nasıl denetlediği: `../src/Iot26.Server/Ingest/PayloadValidator.cs`.
    - Sunucu tarafının simülatörü: `../src/Iot26.Simulator/DeviceSimulator.cs`, `ThresholdDetector.cs`, `Scenarios.cs`. Cihazdaki izleme mantığı bunlarla aynı davranmalı (bkz. bölüm 9).
    - Bu klasördeki mevcut sürücüler: `src/mpu6050_raw.*`, `src/current_sensor.*`, `src/fan.*`, `src/i2c_util.*`, `src/vibration.*`, `src/log.*`, `src/relays.*`, `lib/signal_math/*`, `include/pins.h`, `include/config.h`.
-2. Bölüm 19'daki kararlar proje sahibine sorulmadan uygulamaya geçilmez. Her kararın yanında önerilen seçenek yazılı.
+2. Bölüm 19'daki kararlar proje ekibine sorulmadan uygulamaya geçilmez. Her kararın yanında önerilen seçenek yazılı.
 3. Bölüm 18'deki aşamalar sırayla uygulanır. Bir aşamanın kabul ölçütü sağlanmadan sonrakine geçilmez.
 4. Kod kuralları bölüm 15'te. Bu klasördeki mevcut kod bu kurallara uyuyor; yeni kod da aynı biçimde yazılmalı.
 5. Mevcut iki test hedefi (`mpu_test`, `fan_current_test`) bozulmamalı. Yeni hedef onların yanına eklenir.
@@ -118,7 +118,7 @@ Pinler `include/pins.h` dosyasındadır ve bu tasarım hiçbir pini değiştirme
 
 **ACS712 30 A akım sensörü (GPIO34, ESP32'nin kendi ADC'si)**
 - Durum: Bağlı ve çalışıyor.
-- Sorun 1: Ölçülen akım **eksi** çıkıyor, çünkü IP+ ve IP− uçları ters bağlı. Proje sahibinin kararıyla bağlantı en son düzeltilecek.
+- Sorun 1: Ölçülen akım **eksi** çıkıyor, çünkü IP+ ve IP− uçları ters bağlı. Proje ekibinin kararıyla bağlantı en son düzeltilecek.
 - Sorun 2: Sıfır noktası (yaklaşık 2500 mV), ESP32 ADC'sinin doğru ölçtüğü aralığın üst sınırında. Gürültü yaklaşık ±50 mA.
 - Sürücü: `src/current_sensor.*`.
 - Ölçülen süre: bir `analogReadMilliVolts` çağrısı kartta yaklaşık 170-190 µs sürdü.
@@ -1403,11 +1403,11 @@ Bu kararlar kesinleşti.
 
 ### 19.2 Karar bekleyen konular
 
-Her kararın önerilen seçeneği ilk sırada yazılıdır. Uygulama, proje sahibi aksini söylemedikçe önerilen seçenekle yapılır; ama aşama 1'den önce bu liste proje sahibine gösterilmelidir.
+Her kararın önerilen seçeneği ilk sırada yazılıdır. Uygulama, proje ekibi aksini söylemedikçe önerilen seçenekle yapılır; ama aşama 1'den önce bu liste proje ekibine gösterilmelidir.
 
 **Karar 1 · MQTT kütüphanesi**
 - Önerilen: ESP-IDF'in kendi MQTT istemcisi (`mqtt_client.h`). Çekirdeğin içinde gelir. QoS 1 yayın yapabilir. Kendi görevinde çalıştığı için `loop`'u bekletmez. Espressif tarafından bakımı sürüyor. Gönderim, ayrı bir yayın görevinden `esp_mqtt_client_publish` ile yapılır (bölüm 12.3).
-- **Karar (21 Aralık 2026):** Proje sahibi önerilen seçeneği kabul etti.
+- **Karar (21 Aralık 2026):** Proje ekibi önerilen seçeneği kabul etti.
 - Diğer seçenek, PubSubClient (şartnamenin önerdiği): yalnızca QoS 0 ile yayın yapabilir. Sözleşme alarm, durum ve kalibrasyon için QoS 1 istiyor; bu yüzden sözleşmeye uyulamaz. Ayrıca `loop()` içinde çağrılır ve bağlanma denemesi `loop`'u bekletir. Son sürümü 2.8 (2020).
 - Diğer seçenek, AsyncMqttClient: QoS 1 destekler ama son sürümü 0.9.0 (2021) ve ayrı bir AsyncTCP kütüphanesine bağlı.
 - Bedel: Şartnamenin "PubSubClient" önerisinden ayrılınır. Olay işleyicisi başka bir görevde çalıştığı için kuyruklar gerekir (bölüm 6.2).
@@ -1418,7 +1418,7 @@ Her kararın önerilen seçeneği ilk sırada yazılıdır. Uygulama, proje sahi
 
 **Karar 3 · Sahte senaryonun seçilmesi ve senaryo saati**
 - Önerilen: Senaryo derleme hedefiyle seçilir. Senaryoyu yeniden başlatmak için RST'ye basılır. Senaryo saati ilk MQTT bağlantısında başlar; bağlantısız denemeler için açılışta başlayan seçenek de vardır.
-- Diğer seçenek: Seri ekrandan tek tuşla senaryo değiştirmek. Proje sahibi bileşen testlerinde tuş ve menüyü kaldırmayı seçmişti; bu yüzden önerilmedi.
+- Diğer seçenek: Seri ekrandan tek tuşla senaryo değiştirmek. Proje ekibi bileşen testlerinde tuş ve menüyü kaldırmayı seçmişti; bu yüzden önerilmedi.
 
 **Karar 4 · Kalibrasyonun saklanması**
 - Önerilen: Kalibrasyon NVS'ye yazılır; açılışta geçerli bir kalibrasyon varsa yeniden kalibrasyon yapılmaz. Gerçek kullanımda her elektrik kesintisinden sonra 10 saniye korumasız kalınmaz.
@@ -1436,7 +1436,7 @@ Sözleşmede bir değerin "geçersiz" olduğunu söylemenin yolu yok: `vib_rms_g
 - Diğer seçenek: Geçersiz okuma süresince telemetri hiç gönderilmez. Bedeli: sunucu 10 saniye sonra cihazı çevrimdışı sayar; panel sensör arızasını bağlantı kopması gibi gösterir.
 - Diğer seçenek: Sözleşme değiştirilir (örneğin değer `null` olabilir ya da ayrı bir arıza konusu eklenir). Bunun için sunucu da değişir; şartname "MQTT sözleşmesini değiştirme, gerekiyorsa önce sor" diyor.
 
-- **Karar değişti (24 Aralık 2026):** Proje sahibi sözleşmenin değiştirilmesini seçti; önceki uygulama önerilen seçenekti. Sebep: kopan sensörün son değeri panelde sağlam bir ölçüm gibi görünüyordu ve açılışta başlamayan tek bir sensör bütün telemetriyi durduruyordu. Yeni davranış:
+- **Karar değişti (24 Aralık 2026):** Proje ekibi sözleşmenin değiştirilmesini seçti; önceki uygulama önerilen seçenekti. Sebep: kopan sensörün son değeri panelde sağlam bir ölçüm gibi görünüyordu ve açılışta başlamayan tek bir sensör bütün telemetriyi durduruyordu. Yeni davranış:
   - Geçersiz okunan sensörün değeri telemetriye yazılmaz, adı `sensor_faults` listesine eklenir.
   - Hiç başlamamış bir sensör telemetriyi durdurmaz. Üç sensör birden arızalıyken de telemetri gönderilir; böylece sunucu cihazı çevrimdışı saymaz.
   - Sunucu bu ölçümü boş saklar. Panel kırmızı "Sensör Arızası" uyarısı gösterir ve grafik çizgisini keser.
@@ -1445,7 +1445,7 @@ Sözleşmede bir değerin "geçersiz" olduğunu söylemenin yolu yok: `vib_rms_g
 
 **Karar 6 · Akımın işareti**
 - Önerilen: `CURRENT_SENSOR_POLARITY` ayarı eklenir. Bağlantı düzeltilene kadar -1 yapılır, düzeltilince +1. Sıfır çevresi kuralı (±50 mA, 0 gönderilir) her durumda uygulanır.
-- Diğer seçenek: Bağlantı şimdi düzeltilir. Proje sahibi bunu en sona bırakmıştı.
+- Diğer seçenek: Bağlantı şimdi düzeltilir. Proje ekibi bunu en sona bırakmıştı.
 
 **Karar 7 · Bağlantı yokken alarm olayları**
 - Önerilen: 16 olaylık RAM kuyruğunda tutulur, broker onayı gelince silinir (bölüm 12.6).
@@ -1470,7 +1470,7 @@ Gerçek sensörlerde 10 pencerenin standart sapması çok küçük çıkabilir. 
 - Diğer seçenek: Kartın MAC adresinden türetilir, örneğin `esp32-a1b2c3`. Birden fazla kartta karışıklık olmaz ama kimlik okunması zordur.
 
 **Karar 11 · LED'ler**
-- Önerilen: Kart üstü LED (GPIO23) cihaz durumunu, harici LED (GPIO4) takılıysa bağlantı durumunu gösterir (bölüm 10). Harici LED'in takılı olup olmadığı proje sahibine sorulur; takılıysa `pins.h` dosyasına `PIN_LINK_LED = 4` eklenir.
+- Önerilen: Kart üstü LED (GPIO23) cihaz durumunu, harici LED (GPIO4) takılıysa bağlantı durumunu gösterir (bölüm 10). Harici LED'in takılı olup olmadığı proje ekibine sorulur; takılıysa `pins.h` dosyasına `PIN_LINK_LED = 4` eklenir.
 - Diğer seçenek: Yalnızca kart üstü LED kullanılır ve bağlantı durumu seri ekranda izlenir.
 
 **Karar 12 · Açılışta fanın gücü**
